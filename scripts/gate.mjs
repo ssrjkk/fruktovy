@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Статический гейт витрины «Фруктовый дворец».
+/* Статический гейт витрины «Фруктовая лавка».
    Запуск: node scripts/gate.mjs          (локально, из корня репозитория)
    В CI:  jobs.quality → шаг «Quality gate».
    Гейт fail-closed: любая просадка порога или отсутствующий файл = exit 1. */
@@ -34,7 +34,7 @@ ok(!PAGE.includes('\uFFFD'), 'нет битых символов кодиров�
 
 /* ---------- 2. только свой источник ---------- */
 const ORIGIN = 'https://ssrjkk.github.io/fruktovy';
-const ALLOWED_HOSTS = ['ssrjkk.github.io', 't.me', 'yandex.ru', 'maps.yandex.ru', 'schema.org', 'www.w3.org'];
+const ALLOWED_HOSTS = ['ssrjkk.github.io', 't.me', 'schema.org', 'www.w3.org'];
 const hosts = [...new Set([...PAGE.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase()))];
 const foreign = hosts.filter((h) => !ALLOWED_HOSTS.includes(h));
 ok(foreign.length === 0, 'посторонних хостов нет', foreign.join(',') || `разрешённые: ${hosts.length}`);
@@ -120,8 +120,8 @@ const graph = ld['@graph'] || [];
 const store = graph.find((g) => g['@type'] === 'GroceryStore');
 const faqLd = graph.find((g) => g['@type'] === 'FAQPage');
 ok(!!store && !!faqLd, 'JSON-LD содержит GroceryStore и FAQPage');
-ok(!JSON.stringify(ld).includes('aggregateRating'), 'в JSON-LD нет self-serving aggregateRating', 'рейтинг остаётся видимым и ведёт на sameAs');
-ok((store?.sameAs || '').includes('yandex.ru/maps/org/'), 'карточка организации указана в sameAs', store?.sameAs || '');
+ok(!JSON.stringify(ld).includes('aggregateRating'), 'в JSON-LD нет self-serving aggregateRating');
+ok(!store?.sameAs && !store?.telephone, 'JSON-LD без карточки организации и телефона');
 const norm = (t) => t.replace(/\s+/g, ' ').trim();
 const faqHtml = [...PAGE.matchAll(/<details class="faq-item"[^>]*>\s*<summary>([^<]+)<span>\+<\/span><\/summary>\s*<p>([^<]+)<\/p>/g)]
   .map((m) => [norm(m[1]), norm(m[2])]);
@@ -284,12 +284,31 @@ ok((PAGE404.match(/assets\//g) || []).length >= 3 && !/css\/style\.css/.test(PAG
 /* ---------- 13. ссылки на мессенджеры ---------- */
 const tgLinks = [...new Set([...PAGE.matchAll(/href="(https:\/\/t\.me\/[^"]+)"/g)].map((m) => m[1]))];
 ok(tgLinks.length === 1 && tgLinks[0] === 'https://t.me/ssrjkk', 'все мессенджеры ведут в @ssrjkk', tgLinks.join(', '));
-ok(/tel:\+79516450330/.test(PAGE) && /tel:\+79052676774/.test(PAGE) && !/999[ -]?203[ -]?56[ -]?45/.test(PAGE),
-   'телефоны сверены с карточкой Яндекс Карт, placeholder убран');
-const pill = (PAGE.match(/class="yandex-rating-pill"[\s\S]{0,320}?<\/a>/) || [''])[0];
-ok(/4,7 на Яндекс Картах · 39 оценок · 22 отзыва/.test(pill) &&
-   /yandex\.ru\/maps\/org\/fruktovy_dvorets\/60838532953\//.test(pill),
-   'плашка рейтинга — verified числа и ссылка на карточку', pill.replace(/\s+/g, ' ').slice(0, 120));
+
+/* ---------- 14. личные данные: только город, без адреса и телефонов ---------- */
+const DOCS = ['README.md', 'README.ru.md', 'AGENT_DEPLOY.md', 'NEXT_AGENT_PROMPT.md', '404.html', 'manifest.webmanifest'];
+const surfaces = [['index.html', PAGE], ...DOCS.map((f) => [f, readFileSync(`${ROOT}/${f}`, 'utf8')])];
+const banned = [
+  [/Сытнинск/i, 'улица'],
+  [/Горьковск/i, 'метро'],
+  [/Петроград/i, 'район'],
+  [/197101/, 'почтовый индекс'],
+  [/645[- ]?03[- ]?30|267[- ]?67[- ]?74|\+7[- (]?9\d{2}[- )]?\d{3}[- ]?\d{2}[- ]?\d{2}/, 'телефон'],
+  [/tel:\+/, 'tel-ссылка'],
+  [/yandex\.ru\/maps|Яндекс Карт/i, 'карточка организации'],
+  [/Мадина/, 'имя продавца'],
+  [/дворец/i, 'старое название'],
+];
+for (const [file, text] of surfaces) {
+  const masked = text.replaceAll('+7 (999) 000-00-00', '');
+  const found = banned.filter(([re]) => re.test(masked)).map(([, label]) => label);
+  ok(found.length === 0, `${file}: личных данных нет`, found.join(', ') || 'только Санкт-Петербург');
+}
+ok(!/"telephone"|"streetAddress"|"postalCode"|"sameAs"/.test(PAGE), 'JSON-LD без телефона, улицы, индекса и карточки организации');
+ok(/"addressLocality": "Санкт-Петербург"/.test(PAGE), 'JSON-LD адрес — только город');
+ok(/frame-src 'none'/.test(csp), 'CSP frame-src закрыт: внешних карт нет');
+ok(!/loadMapBtn|mapBox|yandex-rating-pill/.test(PAGE), 'карта и плашка рейтинга удалены');
+ok((PAGE.match(/Фруктовая лавка/g) || []).length >= 5, 'название витрины — Фруктовая лавка');
 
 /* ---------- итог ---------- */
 console.log(`\nГЕЙТ ВИТРИНЫ: проверок ${checks}, провалов ${fails.length}`);
