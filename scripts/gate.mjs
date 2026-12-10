@@ -284,8 +284,15 @@ ok(!/js\/app\.js|css\/style\.css/.test(PAGE), 'страница не ссыла�
 ok((PAGE404.match(/assets\//g) || []).length >= 3 && !/css\/style\.css/.test(PAGE404), '404 самодостаточен');
 
 /* ---------- 13. ссылки на мессенджеры ---------- */
-const tgLinks = [...new Set([...PAGE.matchAll(/href="(https:\/\/t\.me\/[^"]+)"/g)].map((m) => m[1]))];
-ok(tgLinks.length === 1 && tgLinks[0] === 'https://t.me/ssrjkk', 'все мессенджеры ведут в @ssrjkk', tgLinks.join(', '));
+const telegram = 'https://t.me/ssrjkk';
+const clickable = [PAGE, PAGE404].flatMap(text =>
+  [...text.matchAll(/<(?:a|area|form)\b[^>]*?\b(?:href|action)=(["'])(.*?)\1/gi)].map((m) => m[2]));
+const outbound = clickable.filter(href => /^(?:[a-z][a-z+.-]*:|\/\/)/i.test(href));
+ok(outbound.length > 0 && outbound.every(href => href === telegram), 'все внешние ссылки витрины и 404 ведут в @ssrjkk', [...new Set(outbound)].join(', '));
+const brokenAnchors = clickable.filter(href => href.startsWith('#') && !PAGE.includes(`id="${href.slice(1)}"`));
+ok(brokenAnchors.length === 0, 'у всех внутренних якорей есть разделы', brokenAnchors.join(', '));
+ok(/const TG_HANDLE = 'ssrjkk'/.test(PAGE) && /a\.href = TG_URL/.test(PAGE), 'ссылка помощника и черновик используют тот же аккаунт');
+ok(/href="\/fruktovy\/#catalog"/.test(PAGE404), '404 возвращает в каталог даже из вложенного URL');
 
 /* ---------- 14. личные данные: только город, без адреса и телефонов ---------- */
 const DOCS = ['README.md', 'README.ru.md', 'AGENT_DEPLOY.md', 'NEXT_AGENT_PROMPT.md', '404.html', 'manifest.webmanifest'];

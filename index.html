@@ -2874,10 +2874,10 @@
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:6px;" id="wishChips">
-          <button type="button" class="wish-chip" data-wish="Поспелее на сегодня">Поспелее</button>
-          <button type="button" class="wish-chip" data-wish="Чуть плотнее впрок">Впрок</button>
-          <button type="button" class="wish-chip" data-wish="На свежий салат">На салат</button>
-          <button type="button" class="wish-chip" data-wish="Красиво сложить в подарок">В подарок</button>
+          <button type="button" class="wish-chip" data-wish="Поспелее на сегодня" aria-pressed="false">Поспелее</button>
+          <button type="button" class="wish-chip" data-wish="Чуть плотнее впрок" aria-pressed="false">Впрок</button>
+          <button type="button" class="wish-chip" data-wish="На свежий салат" aria-pressed="false">На салат</button>
+          <button type="button" class="wish-chip" data-wish="Красиво сложить в подарок" aria-pressed="false">В подарок</button>
         </div>
 
         <p class="cart-order-note" id="cartOrderNote">Откроется черновик сообщения. Оплата на сайте не принимается; адрес и способ оплаты согласуйте с продавцом в Telegram.</p>
@@ -3600,6 +3600,8 @@
         document.getElementById('cartSub').textContent = count ? `${count} поз. · ${formatKg(kg)}` : 'Пока пусто';
 
         const remainFree = Math.max(0, FREE_DELIVERY_FROM - (subtotal - discount));
+        const courierLabel = count && !remainFree ? 'Курьер (бесплатно)' : `Курьер (${formatRub(COURIER_FEE)})`;
+        document.querySelector('[data-delivery="courier"]').textContent = courierLabel;
         document.getElementById('meterKg').textContent = formatRub(total);
         const pct = Math.min(100, Math.round(((subtotal - discount) / FREE_DELIVERY_FROM) * 100));
         document.getElementById('meterFill').style.width = `${pct}%`;
@@ -4049,6 +4051,7 @@
             if (state.wishes.has(w)) state.wishes.delete(w);
             else state.wishes.add(w);
             wishBtn.classList.toggle('is-active', state.wishes.has(w));
+            wishBtn.setAttribute('aria-pressed', String(state.wishes.has(w)));
             return;
           }
 
