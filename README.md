@@ -207,3 +207,5 @@ publish by pushing to `main` — GitHub Actions runs the gate and deploys to Git
 ## Документация
 
 - [Deploy](AGENT_DEPLOY.md)
+
+**Сделано [ssrjkk](https://github.com/ssrjkk).**
