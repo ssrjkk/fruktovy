@@ -12,6 +12,22 @@
   140x140, 200x200, 240x180, 640x480, 900x675, 1200x900 — это готовые кадрированные
   версии одного и того же кадра, чтобы карточка не сдвигала макет при загрузке.
 
+Кадры каталога (assets/img/catalog/*.webp)
+  Иллюстративные фотографии: исходный кадр сохранён, применены изменение размера и WebP-сжатие.
+  Для остальных продуктов использованы оригиналы Pexels с теми же идентификаторами выше.
+  Новые оригиналы Pexels, лицензия https://www.pexels.com/license/:
+    mandarin: https://www.pexels.com/photo/5869661/
+    pepper: https://www.pexels.com/photo/38826872/
+    hazelnut: https://www.pexels.com/photo/7932723/
+    seeds: https://www.pexels.com/photo/7420891/
+    herbs: https://www.pexels.com/photo/6694159/
+    sweets: https://www.pexels.com/photo/17896252/
+  prune.webp — «Rosales - Dried Prunus domestica 1», Emőke Dénes.
+  Источник: https://commons.wikimedia.org/wiki/File:Rosales_-_Dried_Prunus_domestica_1.jpg
+  Лицензия оригинала и производного WebP: CC BY-SA 4.0
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Изменения: уменьшение, преобразование в WebP без обрезки.
+
 Шрифты
   Cormorant Garamond (600, 700 и курсивы 600, 700) и Manrope (400, 600, 700, 800).
   Лицензия SIL Open Font License 1.1. Подмножества latin и cyrillic взяты у Google Fonts
