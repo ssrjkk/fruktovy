@@ -29,7 +29,7 @@
   <meta name="twitter:description" content="Свежие фрукты, овощи, орехи, сухофрукты и восточные сладости в Санкт-Петербурге.">
 
   <!-- Preload Hero LCP Image -->
-  <link rel="preload" as="image" href="assets/img/1002778-640x480.jpg">
+  <link rel="preload" as="image" href="assets/img/catalog/mandarin.webp">
 
   <!-- Early Theme, Card Mode & Global SVG Fallback Hydration (Zero FOUC, Zero ReferenceError) -->
   <script>
@@ -1098,10 +1098,12 @@
     }
     .recent-bar.is-visible { display: flex; }
 
+    #catalogMount, .aisle-block { min-inline-size: 0; }
     .aisle-block { margin-bottom: 34px; }
     .aisle-block:last-child { margin-bottom: 0; }
     .aisle-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
       gap: 12px;
@@ -1120,15 +1122,17 @@
 
     .catalog-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 20px;
+      grid-template-columns: minmax(0, 1fr);
+      min-inline-size: 0;
+      gap: clamp(12px, 1.65vw, 20px);
     }
-    @media (min-width: 560px) { .catalog-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (min-width: 900px) { .catalog-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (min-width: 1200px) { .catalog-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 560px) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 900px) { .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1200px) { .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
     .product-card {
       position: relative;
+      min-inline-size: 0;
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 22px;
@@ -1196,6 +1200,8 @@
       overflow: visible;
     }
     .card-media-clip {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
@@ -1204,15 +1210,16 @@
     .card-media img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      display: block;
+      object-fit: contain;
+      padding: 6px;
     }
-    .product-card:hover .card-media img { transform: scale(1.05); }
 
     .card-badges {
       position: absolute;
       top: 11px;
       left: 11px;
+      right: 58px;
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
@@ -1273,6 +1280,7 @@
     .peek-trigger:hover { background: #FFFFFF; }
 
     .card-body {
+      min-inline-size: 0;
       padding: 14px 15px 15px;
       display: flex;
       flex-direction: column;
@@ -1288,23 +1296,23 @@
       font-weight: 800;
       line-height: 21px;
       min-height: 21px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
       cursor: pointer;
     }
     .card-title:hover { color: var(--accent); }
 
-    /* Fixed 1-line sensory description (Zero-CLS) */
+    /* Two lines reserve space for a useful description without widening the grid. */
     .card-desc {
       margin: 3px 0 0;
       font-size: 12.5px;
       line-height: 18px;
-      min-height: 18px;
+      min-height: 36px;
       color: var(--ink-muted);
-      white-space: nowrap;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
       overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     .card-price-row {
@@ -1798,11 +1806,11 @@
     .peek-panel {
       position: relative;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       background: var(--surface);
       color: var(--ink);
     }
-    @media (min-width: 768px) { .peek-panel { grid-template-columns: 1fr 1.05fr; } }
+    @media (min-width: 768px) { .peek-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } }
 
     .peek-media {
       position: relative;
@@ -1818,9 +1826,12 @@
     }
     @media (min-width: 768px) { .peek-main-frame { aspect-ratio: auto; min-height: 330px; } }
     .peek-main-frame img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      padding: 10px;
+      object-fit: contain;
       transition: transform 0.35s ease, filter 0.25s ease;
     }
     .peek-thumbs {
@@ -1842,7 +1853,7 @@
     }
     .peek-thumb-btn:hover { opacity: 0.98; }
     .peek-thumb-btn[aria-pressed="true"] { border-color: var(--accent); opacity: 1; }
-    .peek-thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
+    .peek-thumb-btn img { width: 100%; height: 100%; object-fit: contain; }
     .peek-thumb-lbl {
       position: absolute;
       inset: auto 0 0 0;
@@ -2508,7 +2519,7 @@
             <span class="arch-caption">Бакинские томаты</span>
           </div>
           <div class="arch-card is-center">
-            <img src="assets/img/1002778-640x480.jpg" alt="Сладкие мандарины с веточкой" width="640" height="480" fetchpriority="high" decoding="async" onerror="__fdImgFallback(this,'#D95823','Мандарины')">
+            <img src="assets/img/catalog/mandarin.webp" alt="Мандарины с листьями" width="640" height="480" fetchpriority="high" decoding="async" onerror="__fdImgFallback(this,'#D95823','Мандарины')">
             <span class="arch-caption">Хит завоза · Мандарины</span>
           </div>
           <div class="arch-card">
@@ -2590,7 +2601,7 @@
 
           <div class="catalog-meta">
             <span id="catalogCount" class="tnum">Показано: 25 из 25</span>
-            <span>Нажмите на карточку для 3 ракурсов и заметки продавца</span>
+            <span>Откройте карточку, чтобы рассмотреть фото. Фото иллюстративные.</span>
           </div>
         </div>
 
@@ -2804,6 +2815,7 @@
         </div>
 
         <p id="peekNote" style="margin:0;font-size:14.5px;line-height:1.55;"></p>
+        <small id="peekPhotoCredit" hidden>Фото чернослива: Emőke Dénes, CC BY-SA 4.0. <a href="assets/CREDITS.txt">Источники фото</a>.</small>
 
         <div>
           <div style="font-size:12px;font-weight:800;color:var(--ink-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em;">Сезонность (12 месяцев)</div>
@@ -3012,6 +3024,7 @@
       const CURRENT_MONTH = new Date().getMonth() + 1;
 
       const photoSrc = (id, w = 640, h = 480) => `assets/img/${id}-${w}x${h}.jpg`;
+      const productPhotoSrc = id => `assets/img/catalog/${id}.webp`;
 
       const PRODUCTS = [
         { id: 'apple', name: 'Яблоки', desc: 'Сладкая «Гала», сочный «Фуджи» и хрустящие зелёные', cat: 'fruits', unit: 'кг', weightKg: 1.0, price: 240, oldPrice: null, photo: 8138332, color: '#A8342E', season: [1,2,8,9,10,11,12], tag: 'Хрустящие', together: ['pear','walnut','banana'], note: 'Держим сладкую «Галу», сочный «Фуджи» и зелёные с кислинкой. Подскажите в комментарии, любите послаще или с хрустящей кислинкой — подберём точный сорт.' },
@@ -3062,7 +3075,7 @@
       };
 
       const GALLERY_ITEMS = [
-        { photo: 1002778, color: '#D95823', caption: 'Свежие мандарины с зелёной веточкой' },
+        { photo: 1002778, productId: 'mandarin', color: '#D95823', caption: 'Свежие мандарины с зелёной веточкой' },
         { photo: 38444064, color: '#B83526', caption: 'Мясистые бакинские томаты' },
         { photo: 19396252, color: '#704B2F', caption: 'Светлый грецкий орех нового урожая' },
         { photo: 31665655, color: '#782433', caption: 'Мягкая чурчхела на гранатовом соке' }
@@ -3331,7 +3344,7 @@
           return `
             <article class="chalk-hit">
               <div class="chalk-hit-top">
-                <img src="${photoSrc(p.photo, 200, 200)}" alt="${p.name}" width="64" height="64" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+                <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="64" height="64" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
                 <div>
                   <h3>${p.name}</h3>
                   <p>${formatRub(p.price)} / ${p.unit} · ${p.tag}</p>
@@ -3379,7 +3392,7 @@
             <div class="card-sheen" aria-hidden="true"></div>
             <div class="card-media">
               <div class="card-media-clip">
-                <img src="${photoSrc(p.photo, 640, 480)}" alt="${p.name} — ${p.desc}" width="640" height="480" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+                <img src="${productPhotoSrc(p.id)}" alt="${p.name} — ${p.desc}" width="640" height="480" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
               </div>
               <div class="card-badges">
                 ${seasonal ? '<span class="badge badge-season">В сезоне</span>' : ''}
@@ -3459,13 +3472,13 @@
       }
 
       /* ----------------------------------------------------------------------
-         5. QUICK-VIEW MODAL WITH 3-ANGLE GALLERY
+         5. QUICK-VIEW MODAL WITH PHOTO MODES
          ---------------------------------------------------------------------- */
       const peekDialog = document.getElementById('peekDialog');
       const PEEK_ANGLES = [
-        { label: 'Прилавок', transform: 'scale(1)', filter: 'none' },
-        { label: 'Крупный план', transform: 'scale(1.22)', filter: 'contrast(1.04) saturate(1.08)' },
-        { label: 'Тёплый свет', transform: 'scale(1.1) translateX(-3%)', filter: 'saturate(1.15) brightness(1.03)' }
+        { label: 'Фото целиком', transform: 'scale(1)', filter: 'none' },
+        { label: 'Ближе', transform: 'scale(1.14)', filter: 'none' },
+        { label: 'Тёплый свет', transform: 'scale(1)', filter: 'saturate(1.07) brightness(1.02)' }
       ];
 
       function switchProductGalleryPhoto(index) {
@@ -3496,13 +3509,13 @@
         const row = AISLES.find(r => r.id === p.cat);
         const img = document.getElementById('product-main-img');
         delete img.dataset.fbApplied;
-        img.src = photoSrc(p.photo, 900, 675);
+        img.src = productPhotoSrc(p.id);
         img.alt = `${p.name} — ${p.desc}`;
         img.onerror = () => window.__fdImgFallback(img, p.color, p.name);
 
         document.getElementById('peekThumbs').innerHTML = PEEK_ANGLES.map((a, i) => `
           <button type="button" class="peek-thumb-btn" data-peek-angle="${i}" aria-pressed="${i === 0}">
-            <img src="${photoSrc(p.photo, 240, 180)}" alt="${p.name} — ${a.label}" width="240" height="180" style="transform:${a.transform};filter:${a.filter};" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+            <img src="${productPhotoSrc(p.id)}" alt="${p.name} — ${a.label}" width="240" height="180" style="transform:${a.transform};filter:${a.filter};" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
             <span class="peek-thumb-lbl">${a.label}</span>
           </button>
         `).join('');
@@ -3516,6 +3529,7 @@
         document.getElementById('peekTitle').textContent = p.name;
         document.getElementById('peekUnit').textContent = `${formatRub(p.price)} за ${p.unit}`;
         document.getElementById('peekNote').textContent = p.note;
+        document.getElementById('peekPhotoCredit').hidden = p.id !== 'prune';
         document.getElementById('peekQty').textContent = String(state.peekQty);
 
         document.getElementById('peekSeasonBar').innerHTML = MONTHS.map(m => {
@@ -3569,7 +3583,7 @@
             const rot = ((idx % 2 === 0 ? -1 : 1) * (4 + (idx % 3) * 3));
             return `
               <button type="button" class="crate-token" data-peek="${p.id}" title="${p.name}" style="--tz:${tz}px;--rot:${rot}deg;">
-                <img src="${photoSrc(p.photo, 140, 140)}" alt="${p.name}" width="50" height="50" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+                <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="50" height="50" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
               </button>
             `;
           }).join('');
@@ -3578,7 +3592,7 @@
         document.getElementById('builderList').innerHTML = state.crateItems.map(({ p, qty }) => `
           <div class="builder-row">
             <div style="display:flex;align-items:center;gap:11px;min-width:0;">
-              <img src="${photoSrc(p.photo, 140, 140)}" alt="" width="40" height="40" class="builder-row-thumb" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+              <img src="${productPhotoSrc(p.id)}" alt="" width="40" height="40" class="builder-row-thumb" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
               <div style="min-width:0;">
                 <button type="button" data-peek="${p.id}" style="font-weight:800;font-size:14px;text-align:left;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${p.name}</button>
                 <span style="font-size:12px;color:var(--ink-muted);">${p.tag}${inSeason(p) ? ' · в сезоне' : ''}</span>
@@ -3637,7 +3651,7 @@
           if (!p) return '';
           return `
             <div class="cart-item">
-              <img src="${photoSrc(p.photo, 140, 140)}" alt="${p.name}" width="52" height="52" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+              <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="52" height="52" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
                 <div style="font-size:12px;color:var(--ink-muted);" class="tnum">${formatRub(p.price)} / ${p.unit} · <strong>${formatRub(p.price * qty)}</strong></div>
@@ -3870,7 +3884,7 @@
         const items = PRODUCTS.filter(p => inSeason(p, state.selectedMonth));
         document.getElementById('seasonChips').innerHTML = items.map(p => `
           <button type="button" class="season-chip" data-peek="${p.id}">
-            <img src="${photoSrc(p.photo, 120, 120)}" alt="" width="30" height="30" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+            <img src="${productPhotoSrc(p.id)}" alt="" width="30" height="30" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
             <span>${p.name}</span>
           </button>
         `).join('');
@@ -3892,7 +3906,7 @@
       function renderGallery() {
         document.getElementById('galleryGrid').innerHTML = GALLERY_ITEMS.map((g, i) => `
           <button type="button" class="gallery-tile" data-lb="${i}">
-            <img src="${photoSrc(g.photo, 640, 480)}" alt="${g.caption}" width="640" height="480" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${g.color}','${g.caption}')">
+            <img src="${(g.productId ? productPhotoSrc(g.productId) : photoSrc(g.photo, 640, 480))}" alt="${g.caption}" width="640" height="480" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${g.color}','${g.caption}')">
             <span class="gallery-cap">${g.caption}</span>
           </button>
         `).join('');
@@ -3905,7 +3919,7 @@
         const img = document.getElementById('lbImg');
         img.classList.remove('is-zoomed');
         delete img.dataset.fbApplied;
-        img.src = photoSrc(item.photo, 1200, 900);
+        img.src = item.productId ? productPhotoSrc(item.productId) : photoSrc(item.photo, 1200, 900);
         img.alt = item.caption;
         img.onerror = () => window.__fdImgFallback(img, item.color, item.caption);
         document.getElementById('lbCaption').textContent = item.caption;

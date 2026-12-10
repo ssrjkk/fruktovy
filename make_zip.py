@@ -35,7 +35,7 @@ TEXT_FILES = (
     "make_zip.py",
 )
 
-ASSET_DIRS = ("assets/img", "assets/fonts")
+ASSET_DIRS = ("assets/img", "assets/img/catalog", "assets/fonts")
 ASSET_FILES = (
     "assets/fonts.css",
     "assets/logo.svg",
@@ -74,7 +74,10 @@ MUST_CONTAIN = {
 def check(path: Path) -> str | None:
     """Вернуть текст проблемы или None, если файл выглядит целым."""
     data = path.read_bytes()
-    if path.suffix.lower() in (".jpg", ".jpeg"):
+    if path.suffix.lower() == ".webp":
+        if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+            return "битый WebP (нет сигнатуры RIFF/WEBP)"
+    elif path.suffix.lower() in (".jpg", ".jpeg"):
         if data[:2] != b"\xff\xd8" or data[-2:] != b"\xff\xd9":
             return "битый JPEG (нет SOI/EOI)"
     else:

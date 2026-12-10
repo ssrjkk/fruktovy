@@ -98,6 +98,17 @@ for (const id of neededIds) for (const size of sizes) {
 ok(missingImg.length === 0, 'все варианты кадров собраны локально', `${neededIds.length} id x ${sizes.size} размеров${missingImg.length ? ': ' + missingImg.slice(0, 6).join(', ') : ''}`);
 ok(template[2].startsWith('assets/img/'), 'шаблон ведёт в assets/img, а не на чужой CDN', template[2]);
 
+const catalogPhotoIds = [...productBlock.matchAll(/id: '([a-z0-9-]+)'/g)].map((m) => m[1]);
+ok(catalogPhotoIds.length === 25 && catalogPhotoIds.every((id) => {
+  const file = `${ROOT}/assets/img/catalog/${id}.webp`;
+  if (!existsSync(file)) return false;
+  const bytes = readFileSync(file);
+  return bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+}), 'для каждой карточки есть локальный WebP без лишнего кропа');
+ok([2, 3, 4].every((n) => PAGE.includes(`repeat(${n}, minmax(0, 1fr))`)) &&
+  /\.catalog-grid \{[^}]*grid-template-columns: minmax\(0, 1fr\)/.test(PAGE), 'колонки каталога сжимаются без переполнения');
+ok(!/product-card:hover \.card-media img[^}]*scale/.test(PAGE), 'фото товара не обрезается при наведении');
+
 /* ---------- 6. Baymard: числовое поле в карточке ---------- */
 ok(/<input type="number" class="qty-direct-input/.test(PAGE), 'в карточке есть прямой числовой ввод');
 const stepperCss = (PAGE.match(/\.qty-stepper \{([\s\S]*?)\}/) || [])[1] || '';
