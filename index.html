@@ -1750,6 +1750,10 @@
       padding: 36px 0;
       font-size: 13.5px;
     }
+    .cart-order-note { margin: 0; color: var(--ink-muted); font-size: 13px; line-height: 1.5; }
+    .cart-order-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cart-order-actions .btn-primary { flex: 1 1 205px; }
+    .cart-order-actions .btn:disabled { opacity: .65; cursor: not-allowed; }
     .footer-inner {
       display: flex;
       flex-wrap: wrap;
@@ -1757,20 +1761,6 @@
       justify-content: space-between;
       gap: 16px;
     }
-    .zip-export-btn {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1.5px solid rgba(250, 245, 236, 0.34);
-      color: var(--gold);
-      font-size: 12.5px;
-      font-weight: 800;
-      transition: background-color 0.16s ease, border-color 0.16s ease;
-    }
-    .zip-export-btn:hover {
-      border-color: var(--gold);
-      background: rgba(212, 155, 42, 0.14);
-    }
-
     /* ==========================================================================
        9. DIALOGS, CHECKOUT (BAYMARD), ORDERS, MESSENGERS (WCAG AA) & CHAT
        ========================================================================== */
@@ -2024,7 +2014,7 @@
       font-weight: 800;
     }
 
-    #checkoutDialog, #ordersDialog {
+    #ordersDialog {
       width: min(95vw, 680px);
       max-height: 92dvh;
       border-radius: 26px;
@@ -2053,73 +2043,6 @@
       flex-direction: column;
       gap: 16px;
     }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-    @media (min-width: 560px) { .form-grid.is-2 { grid-template-columns: 1fr 1fr; } }
-    .field-lbl {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink-muted);
-    }
-    .field-lbl input, .field-lbl select {
-      height: 42px;
-      padding: 0 12px;
-      border-radius: 11px;
-      border: 1.5px solid var(--border-strong);
-      background: var(--bg);
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .pay-methods {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-    }
-    @media (min-width: 560px) { .pay-methods { grid-template-columns: repeat(3, 1fr); } }
-    .pay-opt {
-      padding: 12px;
-      border-radius: 14px;
-      border: 1.5px solid var(--border-strong);
-      background: var(--bg);
-      text-align: left;
-      transition: border-color 0.16s ease, background-color 0.16s ease;
-    }
-    .pay-opt strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
-    .pay-opt span { display: block; font-size: 11.5px; color: var(--ink-muted); }
-    .pay-opt[aria-pressed="true"] {
-      border-color: var(--brand);
-      background: var(--fresh-soft);
-      box-shadow: 0 0 0 2px rgba(27, 77, 62, 0.16);
-    }
-    .pay-subpanel {
-      padding: 14px;
-      border-radius: 14px;
-      background: var(--bg-alt);
-      border: 1px dashed var(--border-strong);
-      font-size: 13px;
-    }
-    .sbp-qr-wrap {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .sbp-qr-svg {
-      width: 92px;
-      height: 92px;
-      border-radius: 12px;
-      background: #FFFFFF;
-      padding: 6px;
-      border: 1.5px solid var(--border-strong);
-      flex-shrink: 0;
-    }
     .order-card {
       padding: 14px;
       border-radius: 16px;
@@ -2141,7 +2064,7 @@
       font-weight: 800;
     }
 
-    /* WCAG 2.1 AA Messenger Pills (dark #141A21/#112418 ink on bright TG/WA; white on deep MAX/VK) */
+    /* Telegram link contrast */
     .messenger-grid {
       display: flex;
       flex-wrap: wrap;
@@ -2162,9 +2085,6 @@
     }
     .msg-pill:hover { transform: translateY(-1px); filter: brightness(1.05); }
     .msg-tg { background: #2AABEE; color: #141A21; }
-    .msg-max { background: linear-gradient(135deg, #4E44E6, #7E22CE); color: #FFFFFF; }
-    .msg-wa { background: #25D366; color: #112418; }
-    .msg-vk { background: #0066DB; color: #FFFFFF; }
 
     .floating-hub {
       position: fixed;
@@ -2198,6 +2118,7 @@
       transition: transform 0.15s ease;
     }
     .hub-m-btn:hover { transform: scale(1.1); }
+    @media (pointer: coarse) { .hub-m-btn { width: 44px; height: 44px; } }
 
     .chat-fab {
       height: 50px;
@@ -2215,14 +2136,6 @@
       transition: transform 0.16s ease;
     }
     .chat-fab:hover { transform: translateY(-2px); }
-    .chat-online-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #22C55E;
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.28);
-    }
-
     .chat-widget {
       position: fixed;
       right: 18px;
@@ -2427,7 +2340,7 @@
     @media (pointer: coarse) {
       .cat-tab, .chalk-hit-btn, .msg-pill, .theme-pill, .promo-toggle-link,
       .chat-quick-btn, .peek-trigger, .season-chip, .month-btn, .size-pill,
-      .preset-btn, .wish-chip, .fav-btn, .season-toggle, .zip-export-btn,
+      .preset-btn, .wish-chip, .fav-btn, .season-toggle,
       .chat-send-btn {
         min-height: 44px;
         min-width: 44px;
@@ -2458,7 +2371,7 @@
       .cat-tab, .size-pill, .month-btn, .season-chip, .view-btn, .preset-btn, .swatch-btn,
       .theme-pill, .wish-chip, .select-ctrl, .peek-trigger, .card-add-btn, .fav-btn, .search-box,
       .season-toggle, .gallery-grid, .chalk-hit-btn, .msg-pill, .chat-send-btn,
-      .zip-export-btn, .promo-toggle-link, .qty-stepper button {
+      .promo-toggle-link, .qty-stepper button {
         display: none !important;
       }
       dialog { position: static; max-width: none; max-height: none; border: 0; overflow: visible; }
@@ -2517,8 +2430,8 @@
           <button type="button" class="swatch-btn swatch-night" data-set-theme="night" aria-pressed="false" title="Ночной базар"></button>
         </div>
 
-        <button type="button" id="openOrdersBtn" class="hdr-orders-btn" aria-label="Мои заказы">
-          <span>Заказы</span>
+        <button type="button" id="openOrdersBtn" class="hdr-orders-btn" aria-label="Сохранённые корзины">
+          <span>Корзины</span>
           <span id="hdrOrdersCount" class="tnum" style="opacity:0.8;">(0)</span>
         </button>
 
@@ -2543,7 +2456,7 @@
         <a href="#seasons" data-close-menu>Сезонность</a>
         <a href="#guide" data-close-menu>Хранение</a>
         <a href="#visit" data-close-menu>Санкт-Петербург</a>
-        <button type="button" id="mobileOrdersBtn" data-close-menu style="grid-column:span 2;padding:11px 14px;border-radius:12px;background:var(--brand);color:var(--brand-ink);font-size:14px;font-weight:700;">Мои заказы и чеки</button>
+        <button type="button" id="mobileOrdersBtn" data-close-menu style="grid-column:span 2;padding:11px 14px;border-radius:12px;background:var(--brand);color:var(--brand-ink);font-size:14px;font-weight:700;">Сохранённые корзины</button>
       </div>
       <div class="mobile-themes" role="group" aria-label="Палитра">
         <button type="button" class="theme-pill" data-set-theme="market" aria-pressed="true">Живой рынок</button>
@@ -2817,16 +2730,13 @@
               </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;">
-              <button type="button" id="openChatFromVisit" class="btn btn-outline">Чат с продавцом</button>
+              <button type="button" id="openChatFromVisit" class="btn btn-outline">Помощь с выбором</button>
             </div>
 
             <div style="padding-top:14px;border-top:1px dashed var(--border-strong);">
-              <div style="font-size:12px;font-weight:800;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.06em;">Связь в любом мессенджере (@ssrjkk)</div>
+              <div style="font-size:12px;font-weight:800;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.06em;">Связь в Telegram</div>
               <div class="messenger-grid">
                 <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="msg-pill msg-tg">Telegram</a>
-                <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="msg-pill msg-max">MAX</a>
-                <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="msg-pill msg-wa">WhatsApp</a>
-                <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="msg-pill msg-vk">VK Мессенджер</a>
               </div>
             </div>
           </div>
@@ -2869,7 +2779,6 @@
         <div style="color:var(--chalk-muted);margin-top:4px;">Санкт-Петербург · Ежедневно 08:00–21:00</div>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
-        <button type="button" id="downloadZipBtn" class="zip-export-btn" title="Скачать готовый ZIP-архив со всем проектом и инструкцией для агента">↓ Скачать ZIP-архив проекта</button>
         <span style="color:var(--chalk-muted);">© 2026 Фруктовая лавка</span>
       </div>
     </div>
@@ -2956,148 +2865,25 @@
           <div class="cart-total-line"><span>Товары</span><strong id="sumSubtotal" class="tnum">0 ₽</strong></div>
           <div id="sumDiscountRow" class="cart-total-line" style="display:none;color:var(--fresh);"><span>Скидка</span><strong id="sumDiscount" class="tnum">−0 ₽</strong></div>
           <div class="cart-total-line"><span>Доставка</span><strong id="sumDelivery" class="tnum">Бесплатно</strong></div>
-          <div class="cart-total-line is-grand"><span>Итого к оплате</span><strong id="sumGrand" class="tnum">0 ₽</strong></div>
+          <div class="cart-total-line is-grand"><span>Предварительно</span><strong id="sumGrand" class="tnum">0 ₽</strong></div>
         </div>
 
         <div style="display:flex;gap:8px;">
-          <button type="button" class="wish-chip is-active" data-delivery="pickup" style="flex:1;">Самовывоз (0 ₽)</button>
-          <button type="button" class="wish-chip" data-delivery="courier" style="flex:1;">Курьер (250 ₽)</button>
+          <button type="button" class="wish-chip is-active" data-delivery="pickup" aria-pressed="true" style="flex:1;">Самовывоз (0 ₽)</button>
+          <button type="button" class="wish-chip" data-delivery="courier" aria-pressed="false" style="flex:1;">Курьер (250 ₽)</button>
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:6px;" id="wishChips">
-          <button type="button" class="wish-chip" data-wish="Поспелее на сегодня">Поспелее</button>
-          <button type="button" class="wish-chip" data-wish="Чуть плотнее впрок">Впрок</button>
-          <button type="button" class="wish-chip" data-wish="На свежий салат">На салат</button>
-          <button type="button" class="wish-chip" data-wish="Красиво сложить в подарок">В подарок</button>
+          <button type="button" class="wish-chip" data-wish="Поспелее на сегодня" aria-pressed="false">Поспелее</button>
+          <button type="button" class="wish-chip" data-wish="Чуть плотнее впрок" aria-pressed="false">Впрок</button>
+          <button type="button" class="wish-chip" data-wish="На свежий салат" aria-pressed="false">На салат</button>
+          <button type="button" class="wish-chip" data-wish="Красиво сложить в подарок" aria-pressed="false">В подарок</button>
         </div>
 
-        <textarea id="cartNote" placeholder="Комментарий продавцу (необязательно)..."></textarea>
-
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="clearCartBtn" class="btn btn-outline" style="padding:0 14px;">Очистить</button>
-          <button type="button" id="openCheckoutBtn" class="btn btn-primary" style="flex:1;">Перейти к оплате</button>
-        </div>
-
-        <button type="button" id="sendTgOrderBtn" class="btn btn-brand" style="height:40px;font-size:13px;">
-          <span>Быстрый заказ в Telegram @ssrjkk</span>
-        </button>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Checkout & Payment Modal (Explicit Baymard Field Labels) -->
-  <dialog id="checkoutDialog" aria-labelledby="checkoutHeading">
-    <div class="modal-scroll-shell">
-      <div class="modal-head">
-        <div>
-          <div class="eyebrow" style="margin:0;">Оформление заказа</div>
-          <h2 id="checkoutHeading" class="serif" style="font-size:30px;margin:0;line-height:1.05;">Оплата и доставка</h2>
-        </div>
-        <button type="button" id="closeCheckoutBtn" class="btn btn-outline" style="height:36px;width:36px;padding:0;" aria-label="Закрыть">✕</button>
-      </div>
-
-      <div id="checkoutFormView" class="modal-body">
-        <div class="form-grid is-2">
-          <label class="field-lbl">
-            <span>Ваше имя (обязательно)</span>
-            <input id="chkName" type="text" placeholder="Александр" required>
-          </label>
-          <label class="field-lbl">
-            <span>Телефон или @username (обязательно)</span>
-            <input id="chkPhone" type="text" placeholder="+7 (999) 000-00-00 или @ssrjkk" required>
-          </label>
-        </div>
-
-        <div id="chkAddressBlock" class="form-grid is-2" style="display:none;">
-          <label class="field-lbl">
-            <span>Адрес доставки в СПб (обязательно)</span>
-            <input id="chkAddress" type="text" placeholder="Большой пр. П.С., д. 45, кв. 12">
-          </label>
-          <label class="field-lbl">
-            <span>Удобное время (необязательно)</span>
-            <select id="chkSlot">
-              <option value="Как можно быстрее (45–60 мин)">Как можно быстрее (45–60 мин)</option>
-              <option value="Сегодня 14:00–17:00">Сегодня 14:00–17:00</option>
-              <option value="Сегодня 17:00–20:30">Сегодня 17:00–20:30</option>
-              <option value="Завтра утром 09:00–12:00">Завтра утром 09:00–12:00</option>
-            </select>
-          </label>
-        </div>
-
-        <div>
-          <div style="font-size:12.5px;font-weight:800;color:var(--ink-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.06em;">Способ оплаты</div>
-          <div class="pay-methods" role="group" aria-label="Способ оплаты">
-            <button type="button" class="pay-opt" data-pay="sbp" aria-pressed="true">
-              <strong>СБП (QR-код)</strong>
-              <span>Мгновенно без комиссии</span>
-            </button>
-            <button type="button" class="pay-opt" data-pay="card" aria-pressed="false">
-              <strong>Банковская карта</strong>
-              <span>МИР, Visa, Mastercard</span>
-            </button>
-            <button type="button" class="pay-opt" data-pay="cash" aria-pressed="false">
-              <strong>При получении</strong>
-              <span>Картой или наличными</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="payPanelSbp" class="pay-subpanel">
-          <div class="sbp-qr-wrap">
-            <svg class="sbp-qr-svg" viewBox="0 0 64 64" aria-hidden="true">
-              <rect x="4" y="4" width="18" height="18" rx="2" fill="#1D2622"/><rect x="8" y="8" width="10" height="10" fill="#FFF"/><rect x="10" y="10" width="6" height="6" fill="#1D2622"/>
-              <rect x="42" y="4" width="18" height="18" rx="2" fill="#1D2622"/><rect x="46" y="8" width="10" height="10" fill="#FFF"/><rect x="48" y="10" width="6" height="6" fill="#1D2622"/>
-              <rect x="4" y="42" width="18" height="18" rx="2" fill="#1D2622"/><rect x="8" y="46" width="10" height="10" fill="#FFF"/><rect x="10" y="48" width="6" height="6" fill="#1D2622"/>
-              <path d="M28 6h6v6h-6zM28 18h10v6H28zM6 28h12v6H6zM24 28h14v10H24zM44 28h16v6H44zM42 40h8v8h-8zM54 42h6v16h-6zM28 46h10v14H28z" fill="#1B4D3E"/>
-            </svg>
-            <div style="flex:1;min-width:180px;">
-              <strong style="display:block;margin-bottom:4px;">Оплата через Систему быстрых платежей (Демо)</strong>
-              <span style="color:var(--ink-muted);">Наведите камеру банка или нажмите «Оплатить заказ» для мгновенного тестового подтверждения.</span>
-            </div>
-          </div>
-        </div>
-
-        <div id="payPanelCard" class="pay-subpanel" style="display:none;">
-          <p style="margin:0 0 10px;font-size:13px;color:var(--ink-muted);">Эквайринг на сайте не подключён: поля демонстрационные, данные карты никуда не отправляются. Счёт пришлём в Telegram @ssrjkk.</p>
-          <div class="form-grid">
-            <label class="field-lbl">
-              <span>Номер карты (тестовый)</span>
-              <input id="chkCardNum" type="text" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="2200 7007 1234 5678">
-            </label>
-            <div class="form-grid is-2">
-              <label class="field-lbl">
-                <span>Срок действия</span>
-                <input id="chkCardExp" type="text" maxlength="5" autocomplete="off" placeholder="12/28">
-              </label>
-              <label class="field-lbl">
-                <span>CVC / CVV</span>
-                <input id="chkCardCvc" type="password" maxlength="3" autocomplete="off" placeholder="•••">
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div id="payPanelCash" class="pay-subpanel" style="display:none;">
-          Оплата на кассе лавки или курьеру при передаче пакета (терминал и сдача всегда с собой).
-        </div>
-
-        <div class="cart-totals">
-          <div class="cart-total-line"><span id="chkSummaryMeta">Позиций: 0</span><strong id="chkSummarySub" class="tnum">0 ₽</strong></div>
-          <div class="cart-total-line"><span>Доставка и скидки</span><strong id="chkSummaryExtra" class="tnum">0 ₽</strong></div>
-          <div class="cart-total-line is-grand"><span>К оплате</span><strong id="chkSummaryTotal" class="tnum">0 ₽</strong></div>
-        </div>
-
-        <button type="button" id="confirmPayBtn" class="btn btn-primary" style="width:100%;height:50px;font-size:15px;">Оплатить заказ</button>
-      </div>
-
-      <div id="checkoutSuccessView" class="modal-body" style="display:none;text-align:center;">
-        <div style="width:62px;height:62px;border-radius:50%;background:var(--fresh);color:#FFF;display:grid;place-items:center;margin:4px auto 0;font-size:28px;font-weight:800;">✓</div>
-        <h3 id="successOrderNum" class="serif" style="font-size:32px;margin:0;">Заказ #ФД-1001 принят</h3>
-        <p id="successOrderMeta" style="margin:0;color:var(--ink-muted);font-size:14.5px;"></p>
-        <div id="successReceipt" class="order-card" style="text-align:left;"></div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
-          <a id="successTgLink" href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="btn btn-brand">Отправить чек в Telegram @ssrjkk</a>
-          <button type="button" id="doneCheckoutBtn" class="btn btn-outline">Вернуться на прилавок</button>
+        <p class="cart-order-note" id="cartOrderNote">Откроется черновик сообщения. Оплата на сайте не принимается; адрес и способ оплаты согласуйте с продавцом в Telegram.</p>
+        <div class="cart-order-actions">
+          <button type="button" id="clearCartBtn" class="btn btn-outline">Очистить</button>
+          <button type="button" id="sendTgOrderBtn" class="btn btn-primary" disabled aria-describedby="cartOrderNote">Открыть заявку в Telegram</button>
         </div>
       </div>
     </div>
@@ -3109,7 +2895,7 @@
       <div class="modal-head">
         <div>
           <div class="eyebrow" style="margin:0;">Личный кабинет</div>
-          <h2 id="ordersHeading" class="serif" style="font-size:30px;margin:0;line-height:1.05;">Мои заказы и чеки</h2>
+          <h2 id="ordersHeading" class="serif" style="font-size:30px;margin:0;line-height:1.05;">Сохранённые корзины</h2>
         </div>
         <button type="button" id="closeOrdersBtn" class="btn btn-outline" style="height:36px;width:36px;padding:0;" aria-label="Закрыть">✕</button>
       </div>
@@ -3119,25 +2905,22 @@
 
   <!-- Floating Messenger Dock (WCAG AA) & In-Store Live Chat -->
   <div class="floating-hub" aria-label="Быстрая связь и чат">
-    <div class="hub-messengers" title="Все мессенджеры ведут на @ssrjkk">
-      <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="hub-m-btn msg-tg" title="Telegram @ssrjkk">TG</a>
-      <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="hub-m-btn msg-max" title="MAX → @ssrjkk">MAX</a>
-      <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="hub-m-btn msg-wa" title="WhatsApp → @ssrjkk">WA</a>
-      <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="hub-m-btn msg-vk" title="VK → @ssrjkk">VK</a>
+    <div class="hub-messengers" title="Telegram @ssrjkk">
+      <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="hub-m-btn msg-tg" title="Telegram @ssrjkk" aria-label="Написать в Telegram @ssrjkk">TG</a>
     </div>
     <button type="button" id="toggleChatBtn" class="chat-fab" aria-expanded="false" aria-controls="storeChatWidget">
-      <span class="chat-online-dot"></span>
-      <span>Чат с лавкой</span>
+
+      <span>Помощь</span>
     </button>
   </div>
 
-  <aside id="storeChatWidget" class="chat-widget" aria-label="Чат внутри магазина">
+  <aside id="storeChatWidget" class="chat-widget" aria-label="Помощник витрины">
     <div class="chat-head">
       <div style="display:flex;align-items:center;gap:10px;">
         <div class="chat-avatar">Ф</div>
         <div>
-          <strong style="display:block;font-size:14px;line-height:1.1;">Продавец · У прилавка</strong>
-          <span style="font-size:11.5px;color:var(--chalk-muted);">Онлайн · ответим за 1 мин</span>
+          <strong style="display:block;font-size:14px;line-height:1.1;">Помощник лавки</strong>
+          <span style="font-size:11.5px;color:var(--chalk-muted);">Автоматические ответы · продавец в Telegram</span>
         </div>
       </div>
       <button type="button" id="closeChatBtn" style="color:var(--chalk-ink);font-size:18px;font-weight:800;width:32px;height:32px;" aria-label="Свернуть чат">✕</button>
@@ -3153,8 +2936,8 @@
     </div>
 
     <form id="chatForm" class="chat-input-row">
-      <input id="chatInput" type="text" placeholder="Спросите про спелость или сорт..." autocomplete="off">
-      <button type="submit" class="chat-send-btn">→</button>
+      <input id="chatInput" type="text" aria-label="Вопрос помощнику" placeholder="Спросите про спелость или сорт..." autocomplete="off">
+      <button type="submit" class="chat-send-btn" aria-label="Спросить помощника">→</button>
     </form>
   </aside>
 
@@ -3297,6 +3080,24 @@
 
       const byId = id => PRODUCTS.find(p => p.id === id);
       const inSeason = (p, m = CURRENT_MONTH) => p.season.includes(m);
+      function readDrafts() {
+        const saved = readJSON(KEYS.orders, []);
+        if (!Array.isArray(saved)) return [];
+        const drafts = saved.slice(0, 15).flatMap(record => {
+          if (!record || !record.rawCart || typeof record.rawCart !== 'object') return [];
+          const rawCart = Object.fromEntries(Object.entries(record.rawCart).filter(([id, qty]) => byId(id) && Number.isInteger(qty) && qty > 0 && qty <= 30));
+          if (!Object.keys(rawCart).length) return [];
+          return [{
+            date: typeof record.date === 'string' ? record.date.slice(0, 30) : '',
+            rawCart,
+            total: Number.isFinite(record.total) ? Math.max(0, record.total) : 0,
+            delivery: record.delivery === 'courier' || (typeof record.delivery === 'string' && record.delivery.startsWith('Курьер:')) ? 'courier' : 'pickup'
+          }];
+        });
+        // Migrate old local records to basket-only drafts, without contact or address fields.
+        if (JSON.stringify(saved) !== JSON.stringify(drafts)) writeJSON(KEYS.orders, drafts);
+        return drafts;
+      }
       const formatKg = kg => `~${kg.toFixed(1).replace('.', ',')} кг`;
       const formatRub = n => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
 
@@ -3310,11 +3111,10 @@
         viewMode: 'aisles',
         cart: readJSON(KEYS.cart, {}),
         lastOrder: readJSON(KEYS.last, null),
-        orders: readJSON(KEYS.orders, []),
+        orders: readDrafts(),
         favs: new Set(readJSON(KEYS.favs, [])),
         recent: readJSON(KEYS.recent, []),
         delivery: 'pickup',
-        payMethod: 'sbp',
         promoCode: null,
         wishes: new Set(),
         selectedMonth: CURRENT_MONTH,
@@ -3793,7 +3593,6 @@
          7. CART DRAWER, CHECKOUT, PAYMENT, ORDERS & IN-STORE CHAT
          ---------------------------------------------------------------------- */
       const cartDialog = document.getElementById('cartDialog');
-      const checkoutDialog = document.getElementById('checkoutDialog');
       const ordersDialog = document.getElementById('ordersDialog');
 
       function renderCartDrawer() {
@@ -3801,6 +3600,8 @@
         document.getElementById('cartSub').textContent = count ? `${count} поз. · ${formatKg(kg)}` : 'Пока пусто';
 
         const remainFree = Math.max(0, FREE_DELIVERY_FROM - (subtotal - discount));
+        const courierLabel = count && !remainFree ? 'Курьер (бесплатно)' : `Курьер (${formatRub(COURIER_FEE)})`;
+        document.querySelector('[data-delivery="courier"]').textContent = courierLabel;
         document.getElementById('meterKg').textContent = formatRub(total);
         const pct = Math.min(100, Math.round(((subtotal - discount) / FREE_DELIVERY_FROM) * 100));
         document.getElementById('meterFill').style.width = `${pct}%`;
@@ -3818,13 +3619,14 @@
         document.getElementById('sumDelivery').textContent = deliveryFee > 0 ? formatRub(deliveryFee) : 'Бесплатно';
         document.getElementById('sumGrand').textContent = formatRub(total);
 
+        document.getElementById('sendTgOrderBtn').disabled = entries.length === 0;
         const body = document.getElementById('cartItems');
         if (!entries.length) {
           body.innerHTML = `
             <div style="text-align:center;padding:34px 12px;color:var(--ink-muted);">
               <p class="serif" style="font-size:26px;color:var(--ink);margin:0 0 8px;">Пакет пока пуст</p>
-              <p style="margin:0 0 16px;font-size:14px;">Добавляйте плоды прямо с прилавка или повторите прошлый заказ.</p>
-              ${state.lastOrder ? '<button type="button" id="repeatLastBtn" class="btn btn-brand">Повторить прошлый заказ</button>' : ''}
+              <p style="margin:0 0 16px;font-size:14px;">Добавляйте плоды прямо с прилавка или повторите сохранённую корзину.</p>
+              ${state.lastOrder ? '<button type="button" id="repeatLastBtn" class="btn btn-brand">Повторить корзину</button>' : ''}
             </div>
           `;
           return;
@@ -3841,174 +3643,72 @@
                 <div style="font-size:12px;color:var(--ink-muted);" class="tnum">${formatRub(p.price)} / ${p.unit} · <strong>${formatRub(p.price * qty)}</strong></div>
               </div>
               <div class="qty-stepper" style="width:116px;height:36px;flex-shrink:0;">
-                <button type="button" data-dec="${p.id}" style="height:36px;">−</button>
+                <button type="button" data-dec="${p.id}" aria-label="Уменьшить количество: ${p.name}" style="height:36px;">−</button>
                 <span class="tnum" style="text-align:center;">${qty}</span>
-                <button type="button" data-inc="${p.id}" style="height:36px;">+</button>
+                <button type="button" data-inc="${p.id}" aria-label="Увеличить количество: ${p.name}" style="height:36px;">+</button>
               </div>
             </div>
           `;
         }).join('');
       }
 
-      function buildOrderText(orderNum) {
+      function buildOrderText() {
         const { entries, kg, total } = cartStats();
         const lines = entries.map(([id, q], i) => {
           const p = byId(id);
-          return `${i + 1}. ${p ? p.name : id} — ${q} ${p ? p.unit : ''} (${formatRub((p ? p.price : 0) * q)})`;
+          return `${i + 1}. ${p.name} — ${q} ${p.unit} (${formatRub(p.price * q)})`;
         });
-        const mode = state.delivery === 'courier' ? 'Доставка курьером' : 'Самовывоз (СПб)';
         const wishes = [...state.wishes].join(', ');
-        const note = document.getElementById('cartNote').value.trim();
         return [
-          orderNum ? `Заказ #${orderNum} — «Фруктовая лавка»:` : 'Здравствуйте! Заказ с сайта «Фруктовая лавка»:',
-          '',
+          'Здравствуйте! Хочу уточнить наличие и оформить заявку с сайта «Фруктовая лавка»:',
           ...lines,
-          '',
-          `Итого: ${formatRub(total)} (${formatKg(kg)})`,
-          `Получение: ${mode}`,
-          wishes ? `Пожелания: ${wishes}` : '',
-          note ? `Комментарий: ${note}` : ''
+          `Предварительно: ${formatRub(total)} (${formatKg(kg)})`,
+          `Получение: ${state.delivery === 'courier' ? 'доставка курьером' : 'самовывоз (СПб)'}`,
+          wishes ? `Пожелания: ${wishes}` : ''
         ].filter(Boolean).join('\n');
       }
 
       function sendTelegramOrder() {
-        const { entries } = cartStats();
-        if (!entries.length) {
-          showToast('Добавьте хотя бы один товар в пакет');
-          return;
-        }
-        state.lastOrder = { ...state.cart };
-        writeJSON(KEYS.last, state.lastOrder);
-        const text = buildOrderText();
-        window.open(`${TG_URL}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-        showToast(`Открываем Telegram @${TG_HANDLE}`);
-      }
-
-      function openCheckout() {
-        const stats = cartStats();
-        if (!stats.entries.length) {
-          showToast('Сначала добавьте товары в пакет');
-          return;
-        }
-        if (cartDialog.open) cartDialog.close();
-        document.getElementById('checkoutFormView').style.display = 'flex';
-        document.getElementById('checkoutSuccessView').style.display = 'none';
-        document.getElementById('chkAddressBlock').style.display = state.delivery === 'courier' ? 'grid' : 'none';
-        document.getElementById('chkSummaryMeta').textContent = `Позиций: ${stats.count} (${formatKg(stats.kg)})`;
-        document.getElementById('chkSummarySub').textContent = formatRub(stats.subtotal);
-        const extraParts = [];
-        if (stats.discount > 0) extraParts.push(`−${formatRub(stats.discount)}`);
-        extraParts.push(stats.deliveryFee > 0 ? `+${formatRub(stats.deliveryFee)} дост.` : 'доставка 0 ₽');
-        document.getElementById('chkSummaryExtra').textContent = extraParts.join(' · ');
-        document.getElementById('chkSummaryTotal').textContent = formatRub(stats.total);
-        document.getElementById('confirmPayBtn').textContent =
-          state.payMethod === 'cash' ? `Оформить заказ на ${formatRub(stats.total)}` : `Оплатить ${formatRub(stats.total)}`;
-        if (!checkoutDialog.open) checkoutDialog.showModal();
-      }
-
-      function selectPayMethod(method) {
-        state.payMethod = method;
-        document.querySelectorAll('[data-pay]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pay === method)));
-        document.getElementById('payPanelSbp').style.display = method === 'sbp' ? 'block' : 'none';
-        document.getElementById('payPanelCard').style.display = method === 'card' ? 'block' : 'none';
-        document.getElementById('payPanelCash').style.display = method === 'cash' ? 'block' : 'none';
-        const { total } = cartStats();
-        document.getElementById('confirmPayBtn').textContent =
-          method === 'cash' ? `Оформить заказ на ${formatRub(total)}` : `Оплатить ${formatRub(total)}`;
-      }
-
-      function submitCheckout() {
-        const name = document.getElementById('chkName').value.trim();
-        const phone = document.getElementById('chkPhone').value.trim();
-        const address = document.getElementById('chkAddress').value.trim();
-        if (!name || !phone) {
-          showToast('Укажите имя и телефон (или @username)');
-          return;
-        }
-        if (state.delivery === 'courier' && !address) {
-          showToast('Укажите адрес доставки');
-          return;
-        }
-        const btn = document.getElementById('confirmPayBtn');
-        btn.disabled = true;
-        btn.textContent = 'Отправляем заявку продавцу...';
-
-        setTimeout(() => {
-          const stats = cartStats();
-          const orderNum = 'ФД-' + (1000 + Math.floor(Math.random() * 8999));
-          const payNames = { sbp: 'Заявка · счёт СБП в Telegram', card: 'Заявка · счёт на карту в Telegram', cash: 'Оплата при получении' };
-          const items = stats.entries.map(([id, qty]) => {
-            const p = byId(id);
-            return { id, name: p ? p.name : id, qty, unit: p ? p.unit : '', sum: (p ? p.price : 0) * qty };
-          });
-          const orderRecord = {
-            num: orderNum,
-            date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
-            name,
-            phone,
-            delivery: state.delivery === 'courier' ? `Курьер: ${address} (${document.getElementById('chkSlot').value})` : 'Самовывоз: СПб',
-            payStatus: payNames[state.payMethod],
-            total: stats.total,
-            items,
-            rawCart: { ...state.cart }
-          };
-
-          const orderText = buildOrderText(orderNum);
-          state.orders.unshift(orderRecord);
-          state.orders = state.orders.slice(0, 15);
-          writeJSON(KEYS.orders, state.orders);
-          state.lastOrder = { ...state.cart };
-          writeJSON(KEYS.last, state.lastOrder);
-
-          state.cart = {};
-          state.promoCode = null;
-          writeJSON(KEYS.cart, state.cart);
-          syncBagBadges();
-          renderCatalog();
-
-          document.getElementById('successOrderNum').textContent = `Заказ #${orderNum} оформлен`;
-          document.getElementById('successOrderMeta').textContent = `${orderRecord.payStatus} · ${orderRecord.delivery}`;
-          document.getElementById('successReceipt').innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="order-status-badge">${orderRecord.payStatus}</span>
-              <strong class="tnum">${formatRub(orderRecord.total)}</strong>
-            </div>
-            <div style="font-size:13px;color:var(--ink-muted);">${items.map(i => `${i.name} × ${i.qty} ${i.unit}`).join(', ')}</div>
-          `;
-          document.getElementById('successTgLink').href = `${TG_URL}?text=${encodeURIComponent(orderText)}`;
-
-          btn.disabled = false;
-          document.getElementById('checkoutFormView').style.display = 'none';
-          document.getElementById('checkoutSuccessView').style.display = 'flex';
-          showToast(`Заказ #${orderNum} успешно оформлен!`);
-        }, 650);
+        const { entries, total } = cartStats();
+        if (!entries.length) return;
+        const rawCart = Object.fromEntries(entries);
+        const label = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        state.lastOrder = rawCart;
+        writeJSON(KEYS.last, rawCart);
+        state.orders.unshift({ date: label, rawCart, total, delivery: state.delivery });
+        state.orders = state.orders.slice(0, 15);
+        writeJSON(KEYS.orders, state.orders);
+        syncBagBadges();
+        window.open(`${TG_URL}?text=${encodeURIComponent(buildOrderText())}`, '_blank', 'noopener,noreferrer');
+        showToast('Черновик открыт. Отправьте его продавцу в Telegram.');
       }
 
       function renderOrdersModal() {
         const list = document.getElementById('ordersList');
+        list.replaceChildren();
         if (!state.orders.length) {
-          list.innerHTML = `
-            <div style="text-align:center;padding:30px 12px;color:var(--ink-muted);">
-              <p class="serif" style="font-size:26px;color:var(--ink);margin:0 0 8px;">История заказов пуста</p>
-              <p style="margin:0;font-size:14px;">Оформите первый заказ — здесь появятся все электронные чеки и кнопка быстрого повтора.</p>
-            </div>
-          `;
+          const empty = document.createElement('p');
+          empty.textContent = 'Сохранённых корзин пока нет. Откройте заявку в Telegram, чтобы сохранить корзину для повтора.';
+          list.append(empty);
           return;
         }
-        list.innerHTML = state.orders.map((o, idx) => `
-          <article class="order-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong>#${o.num} · ${o.date}</strong>
-              <span class="order-status-badge">${o.payStatus}</span>
-            </div>
-            <div style="font-size:13px;color:var(--ink-muted);">${o.delivery}</div>
-            <div style="font-size:13.5px;">${o.items.map(i => `${i.name} (${i.qty} ${i.unit})`).join(', ')}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px dashed var(--border);">
-              <strong class="tnum" style="font-size:16px;">${formatRub(o.total)}</strong>
-              <button type="button" class="btn btn-outline" data-repeat-order="${idx}" style="height:34px;padding:0 12px;font-size:12.5px;">Повторить в пакет</button>
-            </div>
-          </article>
-        `).join('');
+        state.orders.forEach((draft, idx) => {
+          const card = document.createElement('article');
+          card.className = 'order-card';
+          const title = document.createElement('strong');
+          title.textContent = `Сохранённая корзина · ${draft.date}`;
+          const items = document.createElement('div');
+          items.textContent = Object.entries(draft.rawCart).map(([id, qty]) => `${byId(id).name} × ${qty}`).join(', ');
+          const summary = document.createElement('div');
+          summary.textContent = `${draft.delivery === 'courier' ? 'Курьер' : 'Самовывоз'} · ${formatRub(draft.total)} ориентировочно`;
+          const repeat = document.createElement('button');
+          repeat.type = 'button';
+          repeat.className = 'btn btn-outline';
+          repeat.dataset.repeatOrder = String(idx);
+          repeat.textContent = 'Повторить в пакет';
+          card.append(title, items, summary, repeat);
+          list.append(card);
+        });
       }
 
       const chatMessagesEl = document.getElementById('chatMessages');
@@ -4032,10 +3732,10 @@
 
       function replyToChat(userText) {
         const q = userText.toLowerCase();
-        let reply = 'Записала ваш вопрос! Могу прислать живое фото сегодняшнего прилавка и сразу взвесить заказ в Telegram.';
+        let reply = 'Это подсказка сайта, вопрос не отправлен. О наличии и доставке спросите продавца в Telegram.';
         let addLink = true;
         if (q.includes('сладк') || q.includes('вкусн') || q.includes('хит')) {
-          reply = 'Сегодня утром привезли тонкокорые мандарины с веточкой (310 ₽/кг), медовые бакинские томаты (490 ₽/кг) и мягчайшую чурчхелу на гранате (180 ₽).';
+          reply = 'В каталоге есть мандарины, бакинские томаты и чурчхела. Уточните цены и наличие у продавца.';
           addLink = false;
         } else if (q.includes('промо') || q.includes('скидк')) {
           reply = 'Нажмите «Есть промокод?» в корзине и введите РЫНОК10 (скидка 10% на всё) или ПРИВЕТ (−200 ₽ на заказ).';
@@ -4051,7 +3751,7 @@
       }
 
       function initStoreChat() {
-        appendChatMsg('Здравствуйте! Я продавец лавки. Подсказать, что сегодня самое спелое, или оформить доставку?', 'bot', false);
+        appendChatMsg('Я автоматический помощник: могу подсказать про ассортимент, промокоды и доставку. Чтобы поговорить с продавцом, откройте Telegram.', 'bot', true);
       }
 
       /* ----------------------------------------------------------------------
@@ -4213,99 +3913,6 @@
       }
 
       /* ----------------------------------------------------------------------
-         10. CLIENT-SIDE ZERO-DEPENDENCY PKZIP RELEASE DOWNLOADER
-         ---------------------------------------------------------------------- */
-      async function downloadProjectZip() {
-        const crcTable = new Uint32Array(256);
-        for (let i = 0; i < 256; i++) {
-          let c = i;
-          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-          crcTable[i] = c >>> 0;
-        }
-        const crc32 = bytes => {
-          let crc = 0xFFFFFFFF;
-          for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
-          return (crc ^ 0xFFFFFFFF) >>> 0;
-        };
-
-        const enc = new TextEncoder();
-        const RELEASE_FILES = ['index.html', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', '404.html', 'README.md', 'AGENT_DEPLOY.md', 'NEXT_AGENT_PROMPT.md', 'scripts/gate.mjs', 'make_zip.py'];
-        const files = [];
-        for (const name of RELEASE_FILES) {
-          try {
-            const res = await fetch('./' + name, { cache: 'no-store' });
-            if (res.ok) files.push({ name, content: await res.text() });
-          } catch (_) { /* file:// or offline */ }
-        }
-
-        if (!files.length) {
-          showToast('Архив собирается с сайта: откройте страницу по http (python -m http.server 8080) или на хостинге, затем повторите.');
-          return;
-        }
-
-        const localChunks = [];
-        const centralChunks = [];
-        let offset = 0;
-
-        files.forEach(f => {
-          const nameBytes = enc.encode(f.name);
-          const dataBytes = enc.encode(f.content);
-          const crc = crc32(dataBytes);
-
-          const lfh = new Uint8Array(30 + nameBytes.length);
-          const lv = new DataView(lfh.buffer);
-          lv.setUint32(0, 0x04034b50, true);
-          lv.setUint16(4, 20, true);
-          lv.setUint16(6, 0x0800, true);
-          lv.setUint16(8, 0, true);
-          lv.setUint32(14, crc, true);
-          lv.setUint32(18, dataBytes.length, true);
-          lv.setUint32(22, dataBytes.length, true);
-          lv.setUint16(26, nameBytes.length, true);
-          lfh.set(nameBytes, 30);
-
-          localChunks.push(lfh, dataBytes);
-
-          const cdh = new Uint8Array(46 + nameBytes.length);
-          const cv = new DataView(cdh.buffer);
-          cv.setUint32(0, 0x02014b50, true);
-          cv.setUint16(4, 20, true);
-          cv.setUint16(6, 20, true);
-          cv.setUint16(8, 0x0800, true);
-          cv.setUint16(10, 0, true);
-          cv.setUint32(16, crc, true);
-          cv.setUint32(20, dataBytes.length, true);
-          cv.setUint32(24, dataBytes.length, true);
-          cv.setUint16(28, nameBytes.length, true);
-          cv.setUint32(42, offset, true);
-          cdh.set(nameBytes, 46);
-
-          centralChunks.push(cdh);
-          offset += lfh.length + dataBytes.length;
-        });
-
-        const cdSize = centralChunks.reduce((s, c) => s + c.length, 0);
-        const eocd = new Uint8Array(22);
-        const ev = new DataView(eocd.buffer);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(8, files.length, true);
-        ev.setUint16(10, files.length, true);
-        ev.setUint32(12, cdSize, true);
-        ev.setUint32(16, offset, true);
-
-        const blob = new Blob([...localChunks, ...centralChunks, eocd], { type: 'application/zip' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'fruktovy-dvorets-release.zip';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        showToast(`Скачиваем fruktovy-dvorets-release.zip (${files.length} файлов)`);
-      }
-
-      /* ----------------------------------------------------------------------
          11. EVENT DELEGATION & INITIALIZATION
          ---------------------------------------------------------------------- */
       function bindEvents() {
@@ -4404,14 +4011,15 @@
           const delBtn = e.target.closest('[data-delivery]');
           if (delBtn) {
             state.delivery = delBtn.dataset.delivery;
-            document.querySelectorAll('[data-delivery]').forEach(b => b.classList.toggle('is-active', b.dataset.delivery === state.delivery));
+            document.querySelectorAll('[data-delivery]').forEach(b => {
+              const selected = b.dataset.delivery === state.delivery;
+              b.classList.toggle('is-active', selected);
+              b.setAttribute('aria-pressed', String(selected));
+            });
             syncBagBadges();
             renderCartDrawer();
             return;
           }
-
-          const payBtn = e.target.closest('[data-pay]');
-          if (payBtn) { selectPayMethod(payBtn.dataset.pay); return; }
 
           const repOrdBtn = e.target.closest('[data-repeat-order]');
           if (repOrdBtn) {
@@ -4424,7 +4032,7 @@
               ordersDialog.close();
               renderCartDrawer();
               cartDialog.showModal();
-              showToast(`Заказ #${ord.num} добавлен в пакет`);
+              showToast('Сохранённая корзина добавлена в пакет');
             }
             return;
           }
@@ -4443,6 +4051,7 @@
             if (state.wishes.has(w)) state.wishes.delete(w);
             else state.wishes.add(w);
             wishBtn.classList.toggle('is-active', state.wishes.has(w));
+            wishBtn.setAttribute('aria-pressed', String(state.wishes.has(w)));
             return;
           }
 
@@ -4466,7 +4075,7 @@
             syncBagBadges();
             renderCatalog();
             renderCartDrawer();
-            showToast('Прошлый заказ снова в пакете');
+            showToast('Сохранённая корзина снова в пакете');
             return;
           }
 
@@ -4555,7 +4164,6 @@
         cartDialog.addEventListener('click', e => { if (e.target === cartDialog) cartDialog.close(); });
         document.getElementById('shareCartBtn').addEventListener('click', copyCartShareLink);
         document.getElementById('sendTgOrderBtn').addEventListener('click', sendTelegramOrder);
-        document.getElementById('openCheckoutBtn').addEventListener('click', openCheckout);
 
         document.getElementById('togglePromoBtn').addEventListener('click', e => {
           const row = document.getElementById('promoRow');
@@ -4594,11 +4202,6 @@
           }
         });
 
-        document.getElementById('closeCheckoutBtn').addEventListener('click', () => checkoutDialog.close());
-        document.getElementById('doneCheckoutBtn').addEventListener('click', () => checkoutDialog.close());
-        checkoutDialog.addEventListener('click', e => { if (e.target === checkoutDialog) checkoutDialog.close(); });
-        document.getElementById('confirmPayBtn').addEventListener('click', submitCheckout);
-
         const openOrders = () => {
           renderOrdersModal();
           if (!ordersDialog.open) ordersDialog.showModal();
@@ -4633,7 +4236,6 @@
         document.getElementById('lbNextBtn').addEventListener('click', () => openLightbox(state.lbIndex + 1));
         document.getElementById('lbImg').addEventListener('click', e => e.currentTarget.classList.toggle('is-zoomed'));
 
-        document.getElementById('downloadZipBtn').addEventListener('click', downloadProjectZip);
 
         document.addEventListener('keydown', e => {
           if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {

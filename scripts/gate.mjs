@@ -110,9 +110,7 @@ ok(/min="1"/.test(PAGE) && /max="30"/.test(PAGE), 'у поля заданы гр
 /* ---------- 7. промокод свёрнут, поля помечены ---------- */
 ok(/class="promo-toggle-link"[^>]*aria-expanded="false"/.test(PAGE), 'промокод свёрнут по умолчанию');
 ok(/РЫНОК10/.test(PAGE) && /ПРИВЕТ/.test(PAGE), 'оба промокода объявлены');
-const reqMarks = (PAGE.match(/\(обязательно\)/g) || []).length;
-const optMarks = (PAGE.match(/\(необязательно\)/g) || []).length;
-ok(reqMarks >= 2 && optMarks >= 1, 'поля чекаута помечены по обязательности', `${reqMarks} обязательно / ${optMarks} необязательно`);
+ok(!/id="chk(?:Name|Phone|Address)"/.test(PAGE) && /id="cartOrderNote"/.test(PAGE), 'контактные данные не собираются, порядок заявки объяснён');
 
 /* ---------- 8. FAQ совпадает с JSON-LD znak v znak ---------- */
 const ld = JSON.parse((PAGE.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1]);
@@ -207,13 +205,12 @@ for (const [name, tok] of palettes) {
 notes.push(`  min контраст по всем 5 палитрам и ${pairs.length} парам: ${worst.v.toFixed(2)}:1 (${worst.label})`);
 ok(true, 'пары контраста посчитаны', `${palettes.length} x ${pairs.length} = ${palettes.length * pairs.length}`);
 
-const pills = [['.msg-tg', '#141A21', '#2AABEE'], ['.msg-wa', '#112418', '#25D366'], ['.msg-vk', '#FFFFFF', '#0066DB'], ['.msg-max', '#FFFFFF', '#4E44E6'], ['.msg-max', '#FFFFFF', '#7E22CE']];
+const pills = [['.msg-tg', '#141A21', '#2AABEE']];
 for (const [cls, fg, bg] of pills) {
   const r = ratio(parseColor(fg), parseColor(bg));
   ok(r >= MIN_TEXT, `кнопка ${cls} (${bg})`, `${r.toFixed(2)}:1`);
 }
 ok(/\.msg-tg \{ background: #2AABEE; color: #141A21;/.test(PAGE), 'на голубом Telegram тёмный текст');
-ok(/\.msg-wa \{ background: #25D366; color: #112418;/.test(PAGE), 'на зелёном WhatsApp тёмный текст');
 
 /* ---------- 9b. инварианты тем и предзагрузок ---------- */
 const freshRules = [...PAGE.matchAll(/\.[a-z-]+[^{]*\{[^}]*background:[^;]*var\(--fresh\)[^}]*\}/g)]
@@ -257,8 +254,13 @@ ok(/@media print/.test(PAGE), 'печатная версия описана');
 ok(/scrollbar-gutter:\s*stable/.test(PAGE), 'scrollbar-gutter: stable против CLS');
 
 /* ---------- 12. состав релиза ---------- */
-const releaseList = (PAGE.match(/const RELEASE_FILES = \[([^\]]+)\]/) || [])[1] || '';
-const releaseFiles = [...releaseList.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const releaseScript = readFileSync(`${ROOT}/make_zip.py`, 'utf8');
+const releaseList = (releaseScript.match(/TEXT_FILES = \(([\s\S]*?)\)/) || [])[1] || '';
+const releaseFiles = [...releaseList.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+ok(!/downloadZipBtn|zip-export-btn|downloadProjectZip/.test(PAGE), 'скачивание служебного архива не выставлено на витрине');
+ok(!/chkCardNum|chkCardCvc|confirmPayBtn|checkoutDialog/.test(PAGE), 'витрина не имитирует оплату и не собирает данные карты');
+ok(/id="sendTgOrderBtn"/.test(PAGE) && /encodeURIComponent\(buildOrderText\(\)\)/.test(PAGE), 'покупатель открывает черновик заявки в Telegram');
+ok(!/msg-(?:max|wa|vk)/.test(PAGE), 'нет подмены других мессенджеров ссылкой на Telegram');
 ok(releaseFiles.includes('index.html'), 'архив включает index.html', `${releaseFiles.length} файлов`);
 const missingRelease = releaseFiles.filter((f) => !existsSync(`${ROOT}/${f}`));
 ok(missingRelease.length === 0, 'все файлы из архива лежат в репозитории', missingRelease.join(', ') || releaseFiles.join(', '));
@@ -282,8 +284,15 @@ ok(!/js\/app\.js|css\/style\.css/.test(PAGE), 'страница не ссыла�
 ok((PAGE404.match(/assets\//g) || []).length >= 3 && !/css\/style\.css/.test(PAGE404), '404 самодостаточен');
 
 /* ---------- 13. ссылки на мессенджеры ---------- */
-const tgLinks = [...new Set([...PAGE.matchAll(/href="(https:\/\/t\.me\/[^"]+)"/g)].map((m) => m[1]))];
-ok(tgLinks.length === 1 && tgLinks[0] === 'https://t.me/ssrjkk', 'все мессенджеры ведут в @ssrjkk', tgLinks.join(', '));
+const telegram = 'https://t.me/ssrjkk';
+const clickable = [PAGE, PAGE404].flatMap(text =>
+  [...text.matchAll(/<(?:a|area|form)\b[^>]*?\b(?:href|action)=(["'])(.*?)\1/gi)].map((m) => m[2]));
+const outbound = clickable.filter(href => /^(?:[a-z][a-z+.-]*:|\/\/)/i.test(href));
+ok(outbound.length > 0 && outbound.every(href => href === telegram), 'все внешние ссылки витрины и 404 ведут в @ssrjkk', [...new Set(outbound)].join(', '));
+const brokenAnchors = clickable.filter(href => href.startsWith('#') && !PAGE.includes(`id="${href.slice(1)}"`));
+ok(brokenAnchors.length === 0, 'у всех внутренних якорей есть разделы', brokenAnchors.join(', '));
+ok(/const TG_HANDLE = 'ssrjkk'/.test(PAGE) && /a\.href = TG_URL/.test(PAGE), 'ссылка помощника и черновик используют тот же аккаунт');
+ok(/href="\/fruktovy\/#catalog"/.test(PAGE404), '404 возвращает в каталог даже из вложенного URL');
 
 /* ---------- 14. личные данные: только город, без адреса и телефонов ---------- */
 const DOCS = ['README.md', 'README.ru.md', 'AGENT_DEPLOY.md', 'NEXT_AGENT_PROMPT.md', '404.html', 'manifest.webmanifest'];
