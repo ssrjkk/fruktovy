@@ -110,9 +110,7 @@ ok(/min="1"/.test(PAGE) && /max="30"/.test(PAGE), 'у поля заданы гр
 /* ---------- 7. промокод свёрнут, поля помечены ---------- */
 ok(/class="promo-toggle-link"[^>]*aria-expanded="false"/.test(PAGE), 'промокод свёрнут по умолчанию');
 ok(/РЫНОК10/.test(PAGE) && /ПРИВЕТ/.test(PAGE), 'оба промокода объявлены');
-const reqMarks = (PAGE.match(/\(обязательно\)/g) || []).length;
-const optMarks = (PAGE.match(/\(необязательно\)/g) || []).length;
-ok(reqMarks >= 2 && optMarks >= 1, 'поля чекаута помечены по обязательности', `${reqMarks} обязательно / ${optMarks} необязательно`);
+ok(!/id="chk(?:Name|Phone|Address)"/.test(PAGE) && /id="cartOrderNote"/.test(PAGE), 'контактные данные не собираются, порядок заявки объяснён');
 
 /* ---------- 8. FAQ совпадает с JSON-LD znak v znak ---------- */
 const ld = JSON.parse((PAGE.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1]);
@@ -207,13 +205,12 @@ for (const [name, tok] of palettes) {
 notes.push(`  min контраст по всем 5 палитрам и ${pairs.length} парам: ${worst.v.toFixed(2)}:1 (${worst.label})`);
 ok(true, 'пары контраста посчитаны', `${palettes.length} x ${pairs.length} = ${palettes.length * pairs.length}`);
 
-const pills = [['.msg-tg', '#141A21', '#2AABEE'], ['.msg-wa', '#112418', '#25D366'], ['.msg-vk', '#FFFFFF', '#0066DB'], ['.msg-max', '#FFFFFF', '#4E44E6'], ['.msg-max', '#FFFFFF', '#7E22CE']];
+const pills = [['.msg-tg', '#141A21', '#2AABEE']];
 for (const [cls, fg, bg] of pills) {
   const r = ratio(parseColor(fg), parseColor(bg));
   ok(r >= MIN_TEXT, `кнопка ${cls} (${bg})`, `${r.toFixed(2)}:1`);
 }
 ok(/\.msg-tg \{ background: #2AABEE; color: #141A21;/.test(PAGE), 'на голубом Telegram тёмный текст');
-ok(/\.msg-wa \{ background: #25D366; color: #112418;/.test(PAGE), 'на зелёном WhatsApp тёмный текст');
 
 /* ---------- 9b. инварианты тем и предзагрузок ---------- */
 const freshRules = [...PAGE.matchAll(/\.[a-z-]+[^{]*\{[^}]*background:[^;]*var\(--fresh\)[^}]*\}/g)]
@@ -257,8 +254,13 @@ ok(/@media print/.test(PAGE), 'печатная версия описана');
 ok(/scrollbar-gutter:\s*stable/.test(PAGE), 'scrollbar-gutter: stable против CLS');
 
 /* ---------- 12. состав релиза ---------- */
-const releaseList = (PAGE.match(/const RELEASE_FILES = \[([^\]]+)\]/) || [])[1] || '';
-const releaseFiles = [...releaseList.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const releaseScript = readFileSync(`${ROOT}/make_zip.py`, 'utf8');
+const releaseList = (releaseScript.match(/TEXT_FILES = \(([\s\S]*?)\)/) || [])[1] || '';
+const releaseFiles = [...releaseList.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+ok(!/downloadZipBtn|zip-export-btn|downloadProjectZip/.test(PAGE), 'скачивание служебного архива не выставлено на витрине');
+ok(!/chkCardNum|chkCardCvc|confirmPayBtn|checkoutDialog/.test(PAGE), 'витрина не имитирует оплату и не собирает данные карты');
+ok(/id="sendTgOrderBtn"/.test(PAGE) && /encodeURIComponent\(buildOrderText\(\)\)/.test(PAGE), 'покупатель открывает черновик заявки в Telegram');
+ok(!/msg-(?:max|wa|vk)/.test(PAGE), 'нет подмены других мессенджеров ссылкой на Telegram');
 ok(releaseFiles.includes('index.html'), 'архив включает index.html', `${releaseFiles.length} файлов`);
 const missingRelease = releaseFiles.filter((f) => !existsSync(`${ROOT}/${f}`));
 ok(missingRelease.length === 0, 'все файлы из архива лежат в репозитории', missingRelease.join(', ') || releaseFiles.join(', '));
