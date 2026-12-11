@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-FGNVYi2mnzRa83b3E20+YAbfBoeWIGMKKM8D0AS2p3U='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-8qWB6ObejU3vkpkr7cp8BYwFc5NW7yc9CF8F6ip+HGA='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -2963,7 +2963,7 @@
   </dialog>
 
   <!-- Floating Messenger Dock (WCAG AA) & In-Store Live Chat -->
-  <div class="floating-hub" aria-label="Быстрая связь и чат">
+  <aside class="floating-hub" aria-label="Быстрая связь и чат">
     <div class="hub-messengers" title="Telegram @ssrjkk">
       <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="hub-m-btn msg-tg" title="Telegram @ssrjkk" aria-label="Написать в Telegram @ssrjkk">TG</a>
     </div>
@@ -2971,7 +2971,7 @@
 
       <span>Помощь</span>
     </button>
-  </div>
+  </aside>
 
   <aside id="storeChatWidget" class="chat-widget" aria-label="Помощник витрины">
     <div class="chat-head">
@@ -2985,7 +2985,7 @@
       <button type="button" id="closeChatBtn" style="color:var(--chalk-ink);font-size:18px;font-weight:800;width:32px;height:32px;" aria-label="Свернуть чат">✕</button>
     </div>
 
-    <div id="chatMessages" class="chat-messages"></div>
+    <div id="chatMessages" class="chat-messages" role="log" aria-label="Ответы помощника"></div>
 
     <div class="chat-quick-bar">
       <button type="button" class="chat-quick-btn" data-chat-q="Что сегодня самое сладкое?">Что самое сладкое?</button>
@@ -3477,10 +3477,10 @@
                 ${seasonal ? '<span class="badge badge-season">В сезоне</span>' : ''}
                 <span class="badge badge-tag">${p.tag}</span>
               </div>
-              <button type="button" class="fav-btn" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${fav ? 'Убрать из избранного' : 'В избранное'}">
+              <button type="button" class="fav-btn" data-fav="${p.id}" aria-pressed="${fav}" aria-label="Избранное: ${p.name}">
                 <svg class="icon"><use href="#ic-heart"/></svg>
               </button>
-              <button type="button" class="peek-trigger" data-peek="${p.id}">Подробнее</button>
+              <button type="button" class="peek-trigger" data-peek="${p.id}" aria-label="Подробнее: ${p.name}">Подробнее</button>
             </div>
             <div class="card-body">
               <div>
@@ -4020,7 +4020,7 @@
       function renderGallery() {
         document.getElementById('galleryGrid').innerHTML = GALLERY_ITEMS.map((g, i) => `
           <button type="button" class="gallery-tile" data-lb="${i}">
-            <img src="${(g.productId ? productPhotoSrc(g.productId) : photoSrc(g.photo, 640, 480))}" alt="${g.caption}" width="640" height="480" loading="lazy" decoding="async" data-fallback-color="${g.color}" data-fallback-label="${g.caption}">
+            <img src="${(g.productId ? productPhotoSrc(g.productId) : photoSrc(g.photo, 640, 480))}" alt="" width="640" height="480" loading="lazy" decoding="async" data-fallback-color="${g.color}" data-fallback-label="${g.caption}">
             <span class="gallery-cap">${g.caption}</span>
           </button>
         `).join('');
@@ -4077,7 +4077,7 @@
           if (decBtn) {
             const id = decBtn.dataset.dec;
             if (!byId(id)) return;
-        const prev = state.cart[id] || 0;
+            const prev = state.cart[id] || 0;
             setCartQty(id, prev - 1);
             if (prev === 1) {
               const p = byId(id);
