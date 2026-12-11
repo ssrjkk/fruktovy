@@ -5,6 +5,7 @@
    Гейт fail-closed: любая просадка порога или отсутствующий файл = exit 1. */
 
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const ROOT = process.cwd();
@@ -120,6 +121,27 @@ ok(prices.length === 25 && prices.every((p) => p > 0), 'все цены поло
 const seasonSets = [...productBlock.matchAll(/season: \[([\d,\s]+)\]/g)].map((m) => m[1].split(',').map((x) => +x.trim()));
 const badSeason = seasonSets.filter((s) => s.some((v, i) => v < 1 || v > 12 || (i > 0 && v <= s[i - 1])));
 ok(badSeason.length === 0, 'месяцы сезона идут по возрастанию 1..12', `нарушений ${badSeason.length}`);
+
+/* Execute the actual pure storefront helpers with the same allowlisted IDs. */
+const basketHelpers = ['cleanCart', 'planCrateAdd', 'parseSharedCart'].map(name =>
+  PAGE.match(new RegExp(`^      function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?^      \\}`, 'm'))?.[0] || '');
+const helpers = runInNewContext(`
+  const PRODUCTS = ${JSON.stringify(ids.map(id => ({ id })))};
+  const byId = id => PRODUCTS.find(p => p.id === id);
+  ${basketHelpers.join('\n')}
+  ({ parseSharedCart, planCrateAdd });
+`);
+const share = '#cart=apple:1,pear:1';
+ok(JSON.stringify(helpers.parseSharedCart(share)) === '{"apple":1,"pear":1}' &&
+  CASE.includes(`href="./${share}"`), 'пример в кейсе открывает корректную корзину по ссылке');
+for (const bad of ['#cart=apple:31', '#cart=apple:0', '#cart=apple:01', '#cart=apple:1e1',
+  '#cart=apple:1,apple:2', '#cart=apple:1,', '#cart=missing:1', '#cart=apple:1:2', '#cart=' + 'a'.repeat(512)]) {
+  ok(helpers.parseSharedCart(bad) === null, 'некорректный состав по ссылке отклоняется', bad.slice(0, 35));
+}
+const currentCart = Object.freeze({ apple: 29, pear: 30 });
+const plan = helpers.planCrateAdd(currentCart, [{ p: { id: 'apple' }, qty: 2 }, { p: { id: 'pear' }, qty: 1 }]);
+ok(JSON.stringify(plan) === '{"updates":[["apple",30]],"capped":true}' && currentCart.apple === 29,
+  'ящик соблюдает лимит и не меняет входную корзину сам');
 
 /* ---------- 5. каждый генерируемый путь к фото лежит в репозитории ---------- */
 const template = (PAGE.match(/const photoSrc = \(id, w = (\d+), h = (\d+)\) => `([^`]+)`;/) || []).slice(1);

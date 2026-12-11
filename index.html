@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-IVYOp94aq4B91oOmRx/lrUQUhDKhQcVTf1iAiI2l4Q8='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-2wOCn8+o34x/SlzYtpq71nGmNSbtcsjjrHTk//fghT4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -1806,6 +1806,16 @@
       backdrop-filter: blur(5px);
     }
 
+    #basketPreviewDialog { width: min(480px, calc(100% - 24px)); max-height: calc(100dvh - 24px); }
+    .basket-preview { padding: clamp(16px, 5vw, 28px); border-radius: 20px; background: var(--surface); }
+    .basket-preview h2 { margin: 0 0 8px; font-size: clamp(22px, 5vw, 29px); line-height: 1.15; }
+    .basket-preview p { color: var(--ink-muted); margin: 0 0 10px; }
+    .basket-preview ul { list-style: none; padding: 0; margin: 12px 0; }
+    .basket-preview li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+    .basket-preview li span:last-child { white-space: nowrap; }
+    .basket-preview-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .basket-preview-actions button { flex: 1 1 auto; min-height: 44px; }
+
     .modal-close {
       position: absolute;
       top: 12px;
@@ -2892,6 +2902,19 @@
   </dialog>
 
   <!-- Slide-Over Bag Drawer -->
+  <dialog id="basketPreviewDialog" aria-labelledby="basketPreviewTitle" aria-describedby="basketPreviewNote">
+    <div class="basket-preview">
+      <h2 id="basketPreviewTitle" class="ui-heading">Корзина по ссылке</h2>
+      <p id="basketPreviewNote">Проверьте состав. Ничего не отправится автоматически.</p>
+      <ul id="basketPreviewItems" aria-label="Товары в предложенной корзине"></ul>
+      <p id="basketPreviewTotal" class="tnum"></p>
+      <div class="basket-preview-actions">
+        <button type="button" class="btn btn-outline" id="cancelBasketPreviewBtn" autofocus>Не менять корзину</button>
+        <button type="button" class="btn btn-brand" id="applyBasketPreviewBtn">Загрузить корзину</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="cartDialog" aria-labelledby="cartHeading">
     <div class="cart-shell">
       <div class="cart-head">
@@ -3381,24 +3404,107 @@
         if (document.getElementById('cartDialog').open) renderCartDrawer();
       }
 
-      function hydrateCartFromHash() {
-        if (location.hash.length > 512) return;
-        const m = location.hash.match(/^#cart=([a-z0-9:,-]+)$/i);
-        if (!m) return;
-        const pairs = m[1].split(',');
-        let loaded = 0;
-        pairs.forEach(pair => {
-          const [id, q] = pair.split(':');
-          const qty = Number(q);
-          if (byId(id) && Number.isInteger(qty) && qty > 0 && qty <= 30) {
-            state.cart[id] = qty;
-            loaded++;
-          }
-        });
-        if (loaded > 0) {
-          writeJSON(KEYS.cart, state.cart);
-          showToast(`Загружен пакет по ссылке (${loaded} поз.)`);
+      function planCrateAdd(cart, items) {
+        const updates = [];
+        let capped = false;
+        for (const { p, qty } of items) {
+          const current = cart[p.id] || 0;
+          const requested = current + qty;
+          if (requested > 30) capped = true;
+          const after = Math.min(30, requested);
+          if (after > current) updates.push([p.id, after]);
         }
+        return { updates, capped };
+      }
+
+      function parseSharedCart(hash) {
+        if (hash.length > 512 || !/^#cart=[a-z0-9:,-]+$/.test(hash)) return null;
+        const pairs = hash.slice(6).split(',');
+        if (pairs.length > PRODUCTS.length) return null;
+        const cart = Object.create(null);
+        for (const pair of pairs) {
+          const match = /^([a-z0-9-]+):([1-9]|[12][0-9]|30)$/.exec(pair);
+          if (!match || !byId(match[1]) || Object.hasOwn(cart, match[1])) return null;
+          cart[match[1]] = Number(match[2]);
+        }
+        return cleanCart(cart);
+      }
+
+      const basketPreviewDialog = document.getElementById('basketPreviewDialog');
+      let pendingBasket = null;
+
+      function previewBasket(cart, source, delivery = 'pickup') {
+        const entries = Object.entries(cleanCart(cart));
+        if (!entries.length) return;
+        let subtotal = 0;
+        const lines = document.getElementById('basketPreviewItems');
+        lines.replaceChildren();
+        for (const [id, qty] of entries) {
+          const product = byId(id);
+          const line = document.createElement('li');
+          const name = document.createElement('span');
+          const amount = document.createElement('span');
+          const cost = product.price * qty;
+          subtotal += cost;
+          name.textContent = product.name;
+          amount.textContent = `${formatQuantity(product, qty)} · ${formatRub(cost)}`;
+          line.append(name, amount);
+          lines.append(line);
+        }
+        const hasBasket = cartStats().count > 0;
+        document.getElementById('basketPreviewTitle').textContent = source === 'link' ? 'Корзина по ссылке' : 'Сохранённая корзина';
+        document.getElementById('basketPreviewNote').textContent = hasBasket
+          ? 'Если продолжить, показанные товары заменят вашу текущую корзину. Заявка не отправится.'
+          : 'Можно загрузить эти товары в корзину. Заявка не отправится.';
+        document.getElementById('basketPreviewTotal').textContent = `Товары по текущим ценам: ${formatRub(subtotal)}. Без доставки.`;
+        document.getElementById('applyBasketPreviewBtn').textContent = hasBasket ? 'Заменить корзину' : 'Загрузить корзину';
+        pendingBasket = {
+          cart: Object.fromEntries(entries), delivery,
+          hash: source === 'link' ? location.hash : null,
+          originDialog: cartDialog.open ? cartDialog : ordersDialog.open ? ordersDialog : null
+        };
+        pendingBasket.originDialog?.close();
+        if (!basketPreviewDialog.open) basketPreviewDialog.showModal();
+      }
+
+      function readSharedBasket() {
+        if (!location.hash.startsWith('#cart=')) return;
+        const cart = parseSharedCart(location.hash);
+        if (cart) previewBasket(cart, 'link');
+        else showToast('Не удалось прочитать корзину по ссылке. Ваши товары не изменены.');
+      }
+
+      function closeBasketPreview(apply) {
+        const next = pendingBasket;
+        if (!next) {
+          basketPreviewDialog.close();
+          return;
+        }
+        pendingBasket = null;
+        basketPreviewDialog.close();
+        if (next.hash && location.hash === next.hash) {
+          history.replaceState(history.state, '', location.pathname + location.search + '#catalog');
+        }
+        if (!apply) {
+          if (next.originDialog) next.originDialog.showModal();
+          else document.getElementById('openCartBtn').focus({ preventScroll: true });
+          return;
+        }
+        state.cart = next.cart;
+        state.delivery = next.delivery;
+        state.promoCode = null;
+        state.wishes.clear();
+        document.getElementById('promoInput').value = '';
+        document.querySelectorAll('[data-delivery], [data-wish]').forEach(button => {
+          const selected = button.dataset.delivery === state.delivery;
+          button.classList.toggle('is-active', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        });
+        writeJSON(KEYS.cart, state.cart);
+        syncBagBadges();
+        renderCatalog();
+        renderCartDrawer();
+        cartDialog.showModal();
       }
 
       async function copyCartShareLink() {
@@ -3623,6 +3729,7 @@
         if (!p) return;
         state.peekId = id;
         state.peekQty = Math.max(1, state.cart[id] || 1);
+        document.getElementById('peekAddBtn').textContent = state.cart[id] ? 'Обновить количество' : 'Добавить в корзину';
 
         state.recent = [id, ...state.recent.filter(x => x !== id)].slice(0, 6);
         writeJSON(KEYS.recent, state.recent);
@@ -3898,7 +4005,7 @@
           repeat.type = 'button';
           repeat.className = 'btn btn-outline';
           repeat.dataset.repeatOrder = String(idx);
-          repeat.textContent = 'Повторить в пакет';
+          repeat.textContent = 'Посмотреть состав';
           card.append(title, items, summary, repeat);
           list.append(card);
         });
@@ -4222,16 +4329,7 @@
           const repOrdBtn = e.target.closest('[data-repeat-order]');
           if (repOrdBtn) {
             const ord = state.orders[Number(repOrdBtn.dataset.repeatOrder)];
-            if (ord && ord.rawCart) {
-              state.cart = { ...ord.rawCart };
-              writeJSON(KEYS.cart, state.cart);
-              syncBagBadges();
-              renderCatalog();
-              ordersDialog.close();
-              renderCartDrawer();
-              cartDialog.showModal();
-              showToast('Сохранённая корзина добавлена в пакет');
-            }
+            if (ord && ord.rawCart) previewBasket(ord.rawCart, 'saved', ord.delivery);
             return;
           }
 
@@ -4270,12 +4368,7 @@
           }
 
           if (e.target.closest('#repeatLastBtn') && Object.keys(state.lastOrder).length) {
-            state.cart = { ...state.lastOrder };
-            writeJSON(KEYS.cart, state.cart);
-            syncBagBadges();
-            renderCatalog();
-            renderCartDrawer();
-            showToast('Сохранённая корзина снова в пакете');
+            previewBasket(state.lastOrder, 'saved');
             return;
           }
 
@@ -4327,14 +4420,17 @@
           buildCrate();
         });
         document.getElementById('addBuilderBtn').addEventListener('click', e => {
-          state.crateItems.forEach(({ p, qty }) => {
-            state.cart[p.id] = (state.cart[p.id] || 0) + qty;
-          });
+          const { updates, capped } = planCrateAdd(state.cart, state.crateItems);
+          if (!updates.length) {
+            showToast(capped ? 'В корзине уже максимум для этих товаров' : 'В ящике нет товаров');
+            return;
+          }
+          for (const [id, after] of updates) state.cart[id] = after;
           writeJSON(KEYS.cart, state.cart);
           syncBagBadges();
           renderCatalog();
           flyToBag(e.currentTarget);
-          showToast(`Ящик добавлен в пакет (${state.crateItems.length} поз.)`);
+          showToast(capped ? 'Ящик добавлен с учётом лимита: до 30 единиц на товар' : `Ящик добавлен в корзину (${updates.length} поз.)`);
         });
 
         document.getElementById('burgerBtn').addEventListener('click', e => {
@@ -4359,6 +4455,14 @@
           peekDialog.close();
           showToast(`В пакете: ${p ? p.name : ''} × ${state.peekQty}`);
         });
+
+        document.getElementById('cancelBasketPreviewBtn').addEventListener('click', () => closeBasketPreview(false));
+        document.getElementById('applyBasketPreviewBtn').addEventListener('click', () => closeBasketPreview(true));
+        basketPreviewDialog.addEventListener('cancel', event => {
+          event.preventDefault();
+          closeBasketPreview(false);
+        });
+        window.addEventListener('hashchange', readSharedBasket);
 
         document.getElementById('openCartBtn').addEventListener('click', () => {
           renderCartDrawer();
@@ -4459,7 +4563,6 @@
       function init() {
         applyTheme(state.theme, false);
         applyCardMode(state.cardMode, false);
-        hydrateCartFromHash();
         updateStatus();
         const timer = setInterval(updateStatus, 60000);
         if (timer && typeof timer.unref === 'function') timer.unref();
@@ -4476,6 +4579,7 @@
         initStoreChat();
         bindEvents();
         init3DInteractions();
+        readSharedBasket();
       }
 
       if (document.readyState === 'loading') {
