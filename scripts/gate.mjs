@@ -51,8 +51,13 @@ ok(/img-src 'self' data:/.test(csp), 'CSP img-src только self', csp.slice(
 ok(/object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp), 'CSP object-src/base-uri закрыты');
 
 const scriptPolicy = csp.match(/(?:^|;\s*)script-src ([^;]+)/)?.[1]?.split(/\s+/) || [];
-const scriptHashes = [...PAGE.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
-  .map(([, body]) => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
+// Read controlled repository HTML for a consistency check; this is not an HTML sanitizer.
+const scriptBodies = html => [...html.matchAll(/<script(?=[\t\n\f\r />])[^>]*>([\s\S]*?)<\/script[\t\n\f\r ]*>/gi)]
+  .map(([, body]) => body);
+ok(scriptBodies('<SCRIPT>first</SCRIPT><ScRiPt>second</sCrIpT >').join(',') === 'first,second',
+  'проверка CSP не зависит от регистра HTML-тегов');
+const scriptHashes = scriptBodies(PAGE)
+  .map(body => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
 ok(scriptHashes.length === 3 && scriptPolicy.length === scriptHashes.length &&
   scriptHashes.every(h => scriptPolicy.includes(h)), 'CSP разрешает только хеши текущих блоков скриптов');
 ok(csp.includes("script-src-attr 'none'") && !/\son[a-z]+="/i.test(PAGE),
