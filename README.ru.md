@@ -203,3 +203,7 @@ node -e "const s=require('fs').readFileSync('index.html','utf8');
 ## Документация
 
 - [Deploy](AGENT_DEPLOY.md)
+
+## Автор
+
+**Сделано [ssrjkk](https://github.com/ssrjkk).**
