@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-HajGskp9uPRPqx6GFVmEMhtyGum7fR/u+uj10eIgorc='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-DzsaoKRykovaFaPwY9DPbh2pqy8jyNnpUV2wcy+gJmg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -84,9 +84,9 @@
     })();
   </script>
 
-  <!-- Vendored fonts: Cormorant Garamond + Manrope, Cyrillic subsets, self-hosted -->
+  <!-- Vendored fonts: Lora and Golos Text, Cyrillic and Latin, self-hosted -->
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/golos-text-cyrillic-latin.woff2">
-  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/fonts.css?v=typography-2">
 
   <!-- Structured Data (JSON-LD): GroceryStore + FAQPage (1:1 synced with visible FAQ) -->
   <script type="application/ld+json">
@@ -401,7 +401,7 @@
       outline-offset: 2px;
     }
 
-    .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .ui-heading { font-weight: 700; letter-spacing: -0.025em; }
     .tnum { font-variant-numeric: tabular-nums; }
     .icon { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -513,8 +513,8 @@
       box-shadow: var(--shadow-xs);
     }
     .brand-name {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 23px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 20px;
       font-weight: 700;
       line-height: 1.02;
       white-space: nowrap;
@@ -733,12 +733,12 @@
     .status-dot.is-closed { background: var(--accent); box-shadow: 0 0 0 4px rgba(184, 61, 27, 0.22); }
 
     .hero-title {
-      font-family: 'Golos Text', sans-serif;
-      font-size: clamp(40px, 5.4vw, 68px);
+      font-family: 'Lora', Georgia, serif;
+      font-size: clamp(34px, 5.25vw, 64px);
       font-weight: 700;
       line-height: 1.03;
       margin: 0 0 18px;
-      letter-spacing: -0.045em;
+      letter-spacing: -0.035em;
       text-wrap: balance;
     }
     .hero-title em { font-style: normal; color: var(--accent); }
@@ -770,8 +770,8 @@
     }
     .hero-fact strong {
       display: block;
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 26px;
+      font-size: 23px;
+      font-variant-numeric: tabular-nums;
       line-height: 1.05;
     }
     .hero-fact span {
@@ -862,13 +862,13 @@
     html[data-theme="night"] .eyebrow { color: var(--gold); }
 
     .section-title {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: clamp(32px, 4vw, 46px);
+      font-size: clamp(27px, 3.3vw, 40px);
+      letter-spacing: -0.04em;
       font-weight: 700;
       line-height: 1.06;
       margin: 0 0 10px;
     }
-    .section-title em { font-style: italic; color: var(--accent); }
+    .section-title em { font-style: normal; color: var(--accent); }
     html[data-theme="night"] .section-title em { color: var(--gold); }
 
     .chalkboard {
@@ -1124,8 +1124,8 @@
       border-bottom: 2px solid var(--cedar);
     }
     .aisle-title {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 30px;
+      font-size: clamp(21px, 2.2vw, 27px);
+      letter-spacing: -0.03em;
       font-weight: 700;
       margin: 0;
       line-height: 1.05;
@@ -2699,7 +2699,7 @@
             <div class="builder-preview-head">
               <div>
                 <div class="eyebrow" style="margin-bottom:2px;">3D-макет деревянного ящика</div>
-                <h3 id="builderTitle" class="serif" style="font-size:26px;margin:0;line-height:1.1;">К чаю и семье</h3>
+                <h3 id="builderTitle" class="ui-heading" style="font-size:26px;margin:0;line-height:1.1;">К чаю и семье</h3>
               </div>
               <button type="button" id="rerollBuilderBtn" class="btn btn-outline" style="height:36px;padding:0 13px;font-size:12.5px;">
                 <svg class="icon" style="width:15px;height:15px;"><use href="#ic-refresh"/></svg>
@@ -2833,7 +2833,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong class="serif" style="font-size:24px;">Фруктовая лавка</strong>
+        <strong class="ui-heading" style="font-size:24px;">Фруктовая лавка</strong>
         <div style="color:var(--chalk-muted);margin-top:4px;">Санкт-Петербург · Ежедневно 08:00–21:00</div>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
@@ -2858,7 +2858,7 @@
       <div class="peek-content">
         <div>
           <div id="peekRow" class="eyebrow" style="margin-bottom:4px;"></div>
-          <h2 id="peekTitle" class="serif" style="font-size:34px;margin:0;line-height:1.05;"></h2>
+          <h2 id="peekTitle" class="ui-heading" style="font-size:34px;margin:0;line-height:1.05;"></h2>
           <div id="peekUnit" style="font-size:13px;font-weight:700;color:var(--ink-muted);margin-top:4px;"></div>
         </div>
 
@@ -2892,7 +2892,7 @@
     <div class="cart-shell">
       <div class="cart-head">
         <div>
-          <h2 id="cartHeading" class="serif" style="font-size:28px;margin:0;line-height:1;">Корзина</h2>
+          <h2 id="cartHeading" class="ui-heading" style="font-size:28px;margin:0;line-height:1;">Корзина</h2>
           <div id="cartSub" class="tnum" style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">Пока пусто</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -2970,7 +2970,7 @@
       <div class="modal-head">
         <div>
           <div class="eyebrow" style="margin:0;">Личный кабинет</div>
-          <h2 id="ordersHeading" class="serif" style="font-size:30px;margin:0;line-height:1.05;">Сохранённые корзины</h2>
+          <h2 id="ordersHeading" class="ui-heading" style="font-size:30px;margin:0;line-height:1.05;">Сохранённые корзины</h2>
         </div>
         <button type="button" id="closeOrdersBtn" class="btn btn-outline" style="height:36px;width:36px;padding:0;" aria-label="Закрыть">✕</button>
       </div>
@@ -3562,7 +3562,7 @@
         if (!list.length) {
           mount.innerHTML = `
             <div style="text-align:center;padding:42px 20px;background:var(--surface);border:1.5px dashed var(--border-strong);border-radius:22px;">
-              <p class="serif" style="font-size:28px;margin:0 0 8px;">Товары не найдены</p>
+              <p class="ui-heading" style="font-size:28px;margin:0 0 8px;">Товары не найдены</p>
               <p style="color:var(--ink-muted);margin:0 0 16px;">Попробуйте другое слово или сбросьте фильтры.</p>
               <button type="button" id="resetFiltersBtn" class="btn btn-brand">Показать весь прилавок</button>
             </div>
@@ -3765,7 +3765,7 @@
         if (!entries.length) {
           body.innerHTML = `
             <div style="text-align:center;padding:34px 12px;color:var(--ink-muted);">
-              <p class="serif" style="font-size:26px;color:var(--ink);margin:0 0 8px;">Пакет пока пуст</p>
+              <p class="ui-heading" style="font-size:26px;color:var(--ink);margin:0 0 8px;">Пакет пока пуст</p>
               <p style="margin:0 0 16px;font-size:14px;">Добавляйте плоды прямо с прилавка или повторите сохранённую корзину.</p>
               ${Object.keys(state.lastOrder).length ? '<button type="button" id="repeatLastBtn" class="btn btn-brand">Повторить корзину</button>' : ''}
             </div>

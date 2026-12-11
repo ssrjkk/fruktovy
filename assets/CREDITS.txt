@@ -39,7 +39,7 @@
   Golos Text — основной интерфейс и первый экран. Исходный variable TTF:
   https://github.com/google/fonts/tree/main/ofl/golostext
   Локальный WOFF2 включает кириллицу, латиницу и знак рубля; лицензия — assets/fonts/OFL-GolosText.txt.
-  Cormorant Garamond — акцентная типографика, локальные подмножества Latin/Cyrillic от Google Fonts.
+  Lora — название лавки и первый экран. Локальное Latin/Cyrillic-подмножество из Google Fonts (ofl/lora), лицензия assets/fonts/OFL-Lora.txt.
   Обе семьи распространяются по SIL Open Font License 1.1; подключение в assets/fonts.css с font-display: swap.
 
 Иконка и QR
