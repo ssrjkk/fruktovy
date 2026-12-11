@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-fWF9N/21OeNar6N6RBryIY7g6JIPs7TPnVEjpTOkYSU='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-HajGskp9uPRPqx6GFVmEMhtyGum7fR/u+uj10eIgorc='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -2616,7 +2616,7 @@
           <div class="filter-row">
             <div class="search-box">
               <svg class="icon search-ic"><use href="#ic-search"/></svg>
-              <input id="searchInput" type="search" placeholder="Поиск по названию" aria-label="Поиск товаров">
+              <input id="searchInput" type="search" placeholder="Поиск товаров" aria-label="Поиск товаров" maxlength="100">
               <button type="button" id="clearSearchBtn" class="search-clear" aria-label="Очистить поиск">✕</button>
             </div>
 
@@ -2644,7 +2644,7 @@
           </div>
 
           <div class="catalog-meta">
-            <span id="catalogCount" class="tnum">Показано: 25 из 25</span>
+            <span id="catalogCount" class="tnum" role="status">Показано: 25 из 25</span>
             <span>Откройте карточку, чтобы рассмотреть фото.</span>
           </div>
         </div>
@@ -2905,9 +2905,9 @@
       </div>
 
       <div class="cart-meter">
-        <div style="display:flex;justify-content:space-between;">
+        <div style="display:flex;justify-content:space-between;gap:10px;">
           <span id="meterLabel">Бесплатная доставка от 2 500 ₽</span>
-          <span id="meterKg" class="tnum">0 ₽</span>
+          <span id="meterGoodsPaid" class="tnum" title="Сумма товаров после скидки">0 ₽</span>
         </div>
         <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
       </div>
@@ -3459,7 +3459,16 @@
           ...AISLES.map(a => ({ id: a.id, label: a.label, count: PRODUCTS.filter(p => p.cat === a.id).length })),
           { id: 'favs', label: 'Избранное', count: favCount }
         ];
-        document.getElementById('catTabs').innerHTML = tabs.map(t => `
+        const nav = document.getElementById('catTabs');
+        if (nav.querySelector('[data-cat]')) {
+          nav.querySelectorAll('[data-cat]').forEach(button => {
+            const tab = tabs.find(t => t.id === button.dataset.cat);
+            button.setAttribute('aria-pressed', String(state.cat === tab.id));
+            button.querySelector('.cat-tab-count').textContent = String(tab.count);
+          });
+          return;
+        }
+        nav.innerHTML = tabs.map(t => `
           <button type="button" class="cat-tab" data-cat="${t.id}" aria-pressed="${state.cat === t.id}">
             <span>${t.label}</span>
             <span class="cat-tab-count">${t.count}</span>
@@ -3518,14 +3527,19 @@
         `;
       }
 
+      const normalizeSearch = text => text.toLocaleLowerCase('ru').replace(/ё/g, 'е')
+        .replaceAll(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const searchableProducts = new Map(PRODUCTS.map(product => [
+        product.id, normalizeSearch([product.name, product.desc, product.tag, product.note].join(' '))
+      ]));
       function renderCatalog() {
-        const q = state.search.trim().toLowerCase();
+        const q = normalizeSearch(state.search);
+        const words = q ? q.split(' ') : [];
         let list = PRODUCTS.filter(p => {
           if (state.cat === 'favs' && !state.favs.has(p.id)) return false;
           if (state.cat !== 'all' && state.cat !== 'favs' && p.cat !== state.cat) return false;
           if (state.seasonOnly && !inSeason(p)) return false;
-          if (q && !(p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q) || p.note.toLowerCase().includes(q))) return false;
-          return true;
+          return words.every(word => searchableProducts.get(p.id).includes(word));
         });
 
         if (state.sort === 'season') {
@@ -3535,16 +3549,21 @@
         } else if (state.sort === 'price-low' || state.sort === 'price-high') {
           const direction = state.sort === 'price-low' ? 1 : -1;
           list.sort((a, b) => direction * (a.price - b.price));
+        } else if (q) {
+          const nameMatch = p => Number(words.every(word => normalizeSearch(p.name).includes(word)));
+          list.sort((a, b) => nameMatch(b) - nameMatch(a));
         }
 
-        document.getElementById('catalogCount').textContent = `Показано: ${list.length} из ${PRODUCTS.length}`;
+        const count = document.getElementById('catalogCount');
+        const countText = `Показано: ${list.length} из ${PRODUCTS.length}`;
+        if (count.textContent !== countText) count.textContent = countText;
         const mount = document.getElementById('catalogMount');
 
         if (!list.length) {
           mount.innerHTML = `
             <div style="text-align:center;padding:42px 20px;background:var(--surface);border:1.5px dashed var(--border-strong);border-radius:22px;">
-              <p class="serif" style="font-size:28px;margin:0 0 8px;">На этом прилавке пока пусто</p>
-              <p style="color:var(--ink-muted);margin:0 0 16px;">Попробуйте сбросить поиск или переключить фильтр сезонности.</p>
+              <p class="serif" style="font-size:28px;margin:0 0 8px;">Товары не найдены</p>
+              <p style="color:var(--ink-muted);margin:0 0 16px;">Попробуйте другое слово или сбросьте фильтры.</p>
               <button type="button" id="resetFiltersBtn" class="btn btn-brand">Показать весь прилавок</button>
             </div>
           `;
@@ -3715,7 +3734,7 @@
         const remainFree = Math.max(0, FREE_DELIVERY_FROM - (subtotal - discount));
         const courierLabel = count && !remainFree ? 'Курьер (бесплатно)' : `Курьер (${formatRub(COURIER_FEE)})`;
         document.querySelector('[data-delivery="courier"]').textContent = courierLabel;
-        document.getElementById('meterKg').textContent = formatRub(total);
+        document.getElementById('meterGoodsPaid').textContent = formatRub(subtotal - discount);
         const pct = Math.min(100, Math.round(((subtotal - discount) / FREE_DELIVERY_FROM) * 100));
         document.getElementById('meterFill').style.width = `${pct}%`;
         document.getElementById('meterLabel').textContent =
@@ -4136,7 +4155,11 @@
             writeJSON(KEYS.favs, [...state.favs]);
             favBtn.setAttribute('aria-pressed', String(state.favs.has(id)));
             renderCategoryTabs();
-            if (state.cat === 'favs') renderCatalog();
+            if (state.cat === 'favs') {
+              renderCatalog();
+              (document.querySelector('#catalogMount [data-fav]') || document.querySelector('[data-cat="favs"]'))
+                .focus({ preventScroll: true });
+            }
             return;
           }
 
@@ -4223,7 +4246,7 @@
             else state.wishes.add(w);
             wishBtn.classList.toggle('is-active', state.wishes.has(w));
             wishBtn.setAttribute('aria-pressed', String(state.wishes.has(w)));
-            document.getElementById('manualOrderText').value = buildOrderText();
+            renderOrderHandoff(cartStats().count);
             return;
           }
 
@@ -4238,6 +4261,7 @@
             document.getElementById('seasonOnlyBtn').setAttribute('aria-pressed', 'false');
             renderCategoryTabs();
             renderCatalog();
+            document.getElementById('searchInput').focus({ preventScroll: true });
             return;
           }
 
@@ -4268,16 +4292,20 @@
 
         const searchInput = document.getElementById('searchInput');
         const clearSearchBtn = document.getElementById('clearSearchBtn');
-        searchInput.addEventListener('input', () => {
+        const updateSearch = () => {
+          if (state.search === searchInput.value) return;
           state.search = searchInput.value;
           clearSearchBtn.classList.toggle('is-visible', Boolean(state.search));
           renderCatalog();
-        });
+        };
+        searchInput.addEventListener('input', event => { if (!event.isComposing) updateSearch(); });
+        searchInput.addEventListener('compositionend', updateSearch);
         clearSearchBtn.addEventListener('click', () => {
           searchInput.value = '';
           state.search = '';
           clearSearchBtn.classList.remove('is-visible');
           renderCatalog();
+          searchInput.focus({ preventScroll: true });
         });
         document.getElementById('sortSelect').addEventListener('change', e => {
           state.sort = e.target.value;
