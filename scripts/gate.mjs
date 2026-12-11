@@ -4,6 +4,7 @@
    В CI:  jobs.quality → шаг «Quality gate».
    Гейт fail-closed: любая просадка порога или отсутствующий файл = exit 1. */
 
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const ROOT = process.cwd();
@@ -49,6 +50,21 @@ const csp = (PAGE.match(/Content-Security-Policy" content="([^"]+)"/) || [])[1] 
 ok(/img-src 'self' data:/.test(csp), 'CSP img-src только self', csp.slice(0, 40));
 ok(/object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp), 'CSP object-src/base-uri закрыты');
 
+const scriptPolicy = csp.match(/(?:^|;\s*)script-src ([^;]+)/)?.[1]?.split(/\s+/) || [];
+// Read controlled repository HTML for a consistency check; this is not an HTML sanitizer.
+const scriptBodies = html => [...html.matchAll(/<script(?=[\t\n\f\r />])[^>]*>([\s\S]*?)<\/script[\t\n\f\r ]*>/gi)]
+  .map(([, body]) => body);
+ok(scriptBodies('<SCRIPT>first</SCRIPT><ScRiPt>second</sCrIpT >').join(',') === 'first,second',
+  'проверка CSP не зависит от регистра HTML-тегов');
+const scriptHashes = scriptBodies(PAGE)
+  .map(body => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
+ok(scriptHashes.length === 3 && scriptPolicy.length === scriptHashes.length &&
+  scriptHashes.every(h => scriptPolicy.includes(h)), 'CSP разрешает только хеши текущих блоков скриптов');
+ok(csp.includes("script-src-attr 'none'") && !/\son[a-z]+="/i.test(PAGE),
+  'инлайн-обработчики заблокированы; заглушки фото используют подписанный скрипт');
+ok(csp.includes("connect-src 'none'") && csp.includes("form-action 'none'"),
+  'фоновая отправка данных и отправка форм заблокированы');
+
 /* ---------- 3. локальные пути существуют ---------- */
 const staticRefs = [...PAGE.matchAll(/(?:src|href)="((?!https?:|data:|#|mailto:|tel:)[^"]+)"/g)]
   .map((m) => m[1].replace(/^\.\//, ''))
@@ -57,7 +73,7 @@ const missingRefs = [...new Set(staticRefs)].filter((r) => !existsSync(`${ROOT}/
 ok(missingRefs.length === 0, 'все статические ссылки ведут на файлы репозитория', missingRefs.join(', ') || `${new Set(staticRefs).size} ссылок`);
 const fontFiles = [...new Set([...FONTSCSS.matchAll(/url\("(fonts\/[^"]+)"\)/g)].map((m) => m[1]))];
 const missingFonts = fontFiles.filter((f) => !existsSync(`${ROOT}/assets/${f}`));
-ok(fontFiles.length >= 8 && missingFonts.length === 0, 'подмножества шрифтов на диске', `${fontFiles.length} файлов`);
+ok(fontFiles.includes('fonts/golos-text-cyrillic-latin.woff2') && missingFonts.length === 0, 'подмножества шрифтов на диске', `${fontFiles.length} файлов`);
 const families = [...new Set([...FONTSCSS.matchAll(/font-family:\s*"([^"]+)"/g)].map((m) => m[1]))];
 const cyrSubsets = fontFiles.filter((f) => /cyrillic/.test(f));
 ok(families.every((f) => cyrSubsets.some((p) => p.includes(f.toLowerCase().replace(/\s+/g, '-')))), 'у каждой семьи есть cyrillic-подмножество', families.join(', '));
@@ -235,7 +251,7 @@ for (const [, body] of palettes) {
 }
 
 const fontPreloads = [...PAGE.matchAll(/<link rel="preload" as="font"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-ok(fontPreloads.length >= 6, 'критичные шрифты предзагружаются', `${fontPreloads.length} файлов`);
+ok(fontPreloads.length === 1 && /golos-text.*woff2$/.test(fontPreloads[0]), 'предзагружается только основной вариативный шрифт', `${fontPreloads.length} файлов`);
 const missingPreload = fontPreloads.filter((h) => !existsSync(`${ROOT}/${h}`));
 ok(missingPreload.length === 0, 'все предзагруженные файлы лежат в репозитории', missingPreload.join(', ') || fontPreloads.length + ' путей');
 const imgPreload = (PAGE.match(/<link rel="preload" as="image"[^>]*href="([^"]+)"/) || [])[1] || '';
@@ -269,8 +285,25 @@ const releaseScript = readFileSync(`${ROOT}/make_zip.py`, 'utf8');
 const releaseList = (releaseScript.match(/TEXT_FILES = \(([\s\S]*?)\)/) || [])[1] || '';
 const releaseFiles = [...releaseList.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 ok(!/downloadZipBtn|zip-export-btn|downloadProjectZip/.test(PAGE), 'скачивание служебного архива не выставлено на витрине');
+const footer = PAGE.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0] ?? '';
+ok((footer.match(/>Сделано ssrjkk</g) || []).length === 1,
+  'подпись SSRJKK один раз в подвале витрины');
 ok(!/chkCardNum|chkCardCvc|confirmPayBtn|checkoutDialog/.test(PAGE), 'витрина не имитирует оплату и не собирает данные карты');
-ok(/id="sendTgOrderBtn"/.test(PAGE) && /encodeURIComponent\(buildOrderText\(\)\)/.test(PAGE), 'покупатель открывает черновик заявки в Telegram');
+ok(/<a[^>]+id="sendTgOrderBtn"[^>]+target="_blank"[^>]+rel="noopener noreferrer"/.test(PAGE) &&
+  PAGE.includes("TG_URL + '?text=' + encodeURIComponent(text.value)"), 'черновик открывается обычной безопасной ссылкой без всплывающего окна');
+ok(PAGE.includes('draftUrl.length > MAX_DRAFT_URL_LENGTH') && PAGE.includes('link.href = copyFirst ? TG_URL : draftUrl'),
+  'длинная заявка не передаётся через URL: остаются ручной чат и копирование');
+ok(/id="cartOrderStatus"[^>]*role="status"/.test(PAGE) && PAGE.includes('Заявка не отправлена сайтом'),
+  'корзина не объявляет заявку отправленной');
+ok(/<html[^>]+data-cards="2d"/.test(PAGE), 'каталог открывается в спокойном 2D-режиме');
+ok(PAGE.includes("replace(/ё/g, 'е')") && PAGE.includes('words.every(word => searchableProducts'), 'поиск учитывает несколько слов и ё/е');
+ok(/id="catalogCount"[^>]+role="status"/.test(PAGE), 'результаты поиска доступны скринридеру');
+ok(PAGE.includes("getElementById('meterGoodsPaid').textContent = formatRub(subtotal - discount)"), 'порог доставки считает товары после скидки, без курьерского тарифа');
+ok(/id="manualOrderDetails"/.test(PAGE) && /<textarea[^>]+id="manualOrderText"[^>]+readonly/.test(PAGE),
+  'есть текст заявки, если Telegram не откроется');
+ok(!/name="og:description"[^>]+оплатите|property="og:description"[^>]+оплатите/.test(PAGE),
+  'превью не обещает оплату на сайте');
+ok(PAGE.includes('id="visit"') && PAGE.includes('Доставка и оплата'), 'условия доставки видны до оформления');
 ok(!/msg-(?:max|wa|vk)/.test(PAGE), 'нет подмены других мессенджеров ссылкой на Telegram');
 ok(releaseFiles.includes('index.html'), 'архив включает index.html', `${releaseFiles.length} файлов`);
 const missingRelease = releaseFiles.filter((f) => !existsSync(`${ROOT}/${f}`));
