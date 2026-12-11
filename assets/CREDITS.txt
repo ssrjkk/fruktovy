@@ -15,6 +15,13 @@
 Кадры каталога (assets/img/catalog/*.webp)
   Иллюстративные фотографии: исходный кадр сохранён, применены изменение размера и WebP-сжатие.
   Для остальных продуктов использованы оригиналы Pexels с теми же идентификаторами выше.
+  banana.webp — «Banana bunch», NW Indian Language Institute, CC BY 3.0
+  https://commons.wikimedia.org/wiki/File:Banana_bunch.jpeg · https://creativecommons.org/licenses/by/3.0/
+  orange.webp — «Orange-Whole-&-Split», Evan-Amos, CC BY-SA 3.0, включая производный WebP
+  https://commons.wikimedia.org/wiki/File:Orange-Whole-%26-Split.jpg · https://creativecommons.org/licenses/by-sa/3.0/
+  pepper.webp — «Red-Pepper», Evan-Amos, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Red-Pepper.jpg · https://creativecommons.org/publicdomain/zero/1.0/
+  Изменения этих трёх кадров: обрезка фона, масштабирование, поля и сжатие WebP.
   Новые оригиналы Pexels, лицензия https://www.pexels.com/license/:
     mandarin: https://www.pexels.com/photo/5869661/
     pepper: https://www.pexels.com/photo/38826872/
@@ -29,9 +36,11 @@
   Изменения: уменьшение, преобразование в WebP без обрезки.
 
 Шрифты
-  Cormorant Garamond (600, 700 и курсивы 600, 700) и Manrope (400, 600, 700, 800).
-  Лицензия SIL Open Font License 1.1. Подмножества latin и cyrillic взяты у Google Fonts
-  и зафиксированы в assets/fonts/*.woff2; подключение — assets/fonts.css с font-display: swap.
+  Golos Text — основной интерфейс и первый экран. Исходный variable TTF:
+  https://github.com/google/fonts/tree/main/ofl/golostext
+  Локальный WOFF2 включает кириллицу, латиницу и знак рубля; лицензия — assets/fonts/OFL-GolosText.txt.
+  Lora — название лавки и первый экран. Локальное Latin/Cyrillic-подмножество из Google Fonts (ofl/lora), лицензия assets/fonts/OFL-Lora.txt.
+  Обе семьи распространяются по SIL Open Font License 1.1; подключение в assets/fonts.css с font-display: swap.
 
 Иконка и QR
   assets/logo.svg и assets/qr.svg — собственная графика проекта.

@@ -4,6 +4,8 @@
    В CI:  jobs.quality → шаг «Quality gate».
    Гейт fail-closed: любая просадка порога или отсутствующий файл = exit 1. */
 
+import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const ROOT = process.cwd();
@@ -49,6 +51,21 @@ const csp = (PAGE.match(/Content-Security-Policy" content="([^"]+)"/) || [])[1] 
 ok(/img-src 'self' data:/.test(csp), 'CSP img-src только self', csp.slice(0, 40));
 ok(/object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp), 'CSP object-src/base-uri закрыты');
 
+const scriptPolicy = csp.match(/(?:^|;\s*)script-src ([^;]+)/)?.[1]?.split(/\s+/) || [];
+// Read controlled repository HTML for a consistency check; this is not an HTML sanitizer.
+const scriptBodies = html => [...html.matchAll(/<script(?=[\t\n\f\r />])[^>]*>([\s\S]*?)<\/script[\t\n\f\r ]*>/gi)]
+  .map(([, body]) => body);
+ok(scriptBodies('<SCRIPT>first</SCRIPT><ScRiPt>second</sCrIpT >').join(',') === 'first,second',
+  'проверка CSP не зависит от регистра HTML-тегов');
+const scriptHashes = scriptBodies(PAGE)
+  .map(body => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
+ok(scriptHashes.length === 3 && scriptPolicy.length === scriptHashes.length &&
+  scriptHashes.every(h => scriptPolicy.includes(h)), 'CSP разрешает только хеши текущих блоков скриптов');
+ok(csp.includes("script-src-attr 'none'") && !/\son[a-z]+="/i.test(PAGE),
+  'инлайн-обработчики заблокированы; заглушки фото используют подписанный скрипт');
+ok(csp.includes("connect-src 'none'") && csp.includes("form-action 'none'"),
+  'фоновая отправка данных и отправка форм заблокированы');
+
 /* ---------- 3. локальные пути существуют ---------- */
 const staticRefs = [...PAGE.matchAll(/(?:src|href)="((?!https?:|data:|#|mailto:|tel:)[^"]+)"/g)]
   .map((m) => m[1].replace(/^\.\//, ''))
@@ -57,13 +74,35 @@ const missingRefs = [...new Set(staticRefs)].filter((r) => !existsSync(`${ROOT}/
 ok(missingRefs.length === 0, 'все статические ссылки ведут на файлы репозитория', missingRefs.join(', ') || `${new Set(staticRefs).size} ссылок`);
 const fontFiles = [...new Set([...FONTSCSS.matchAll(/url\("(fonts\/[^"]+)"\)/g)].map((m) => m[1]))];
 const missingFonts = fontFiles.filter((f) => !existsSync(`${ROOT}/assets/${f}`));
-ok(fontFiles.length >= 8 && missingFonts.length === 0, 'подмножества шрифтов на диске', `${fontFiles.length} файлов`);
+ok(fontFiles.includes('fonts/golos-text-cyrillic-latin.woff2') && missingFonts.length === 0, 'подмножества шрифтов на диске', `${fontFiles.length} файлов`);
 const families = [...new Set([...FONTSCSS.matchAll(/font-family:\s*"([^"]+)"/g)].map((m) => m[1]))];
 const cyrSubsets = fontFiles.filter((f) => /cyrillic/.test(f));
 ok(families.every((f) => cyrSubsets.some((p) => p.includes(f.toLowerCase().replace(/\s+/g, '-')))), 'у каждой семьи есть cyrillic-подмножество', families.join(', '));
 const usedFamilies = [...new Set([...PAGE.matchAll(/font-family:\s*([^;{}]+)/g)].flatMap((m) => m[1].split(',').map((x) => (x.match(/"([^"]+)"/) || [])[1]).filter(Boolean)))];
 const unknownFamilies = usedFamilies.filter((f) => !families.includes(f) && !['serif', 'sans-serif', 'system-ui'].some((g) => f.toLowerCase().includes(g)));
 ok(unknownFamilies.length === 0, 'все используемые семьи подключены', unknownFamilies.join(',') || usedFamilies.join(', '));
+
+ok(/\.hero-title\s*\{[^}]*font-family:\s*'Lora'/.test(PAGE) &&
+  /\bbody\s*\{[^}]*font-family:\s*'Golos Text'/.test(PAGE) &&
+  families.includes('Lora') && !/Cormorant Garamond|Manrope/.test(PAGE + PAGE404 + FONTSCSS),
+  'новая типографика подключена в HTML витрины и страницы ошибки');
+const fontStylesheet = PAGE.match(/href="assets\/fonts\.css\?v=([^"]+)"/)?.[1];
+ok(Boolean(fontStylesheet) && PAGE404.includes(`assets/fonts.css?v=${fontStylesheet}"`),
+  'обе страницы загружают одну версию стилей шрифтов, не переиспользуя старый URL');
+
+/* Public case study must remain linked and render from the same Pages bundle. */
+const CASE = readFileSync(`${ROOT}/case.html`, 'utf8');
+ok(PAGE.includes('href="case.html"') && SITEMAP.includes(`<loc>${ORIGIN}/case.html</loc>`) &&
+  CASE.includes(`href="${ORIGIN}/case.html"`) && /href="\.\/#catalog"/.test(CASE),
+  'кейс связан с витриной в обе стороны и присутствует в sitemap');
+const caseShots = [...CASE.matchAll(/<img[^>]*src="(assets\/case\/[^"]+\.webp)"[^>]*alt="([^"]+)"/g)];
+ok(caseShots.length === 2 && caseShots.every(([, p]) => {
+  if (!existsSync(`${ROOT}/${p}`)) return false;
+  const file = readFileSync(`${ROOT}/${p}`);
+  return file.length < 125_000 && file.toString('ascii', 8, 12) === 'WEBP';
+}), 'скриншоты кейса локальные, с описаниями и до 125 КБ каждый');
+ok(!/<script\b/i.test(CASE) && CASE.includes('На сайте нет онлайн-оплаты'),
+  'кейс работает без скриптов и честно описывает оплату');
 
 /* ---------- 4. каталог: 25 позиций и целостность данных ---------- */
 const productBlock = PAGE.slice(PAGE.indexOf('const PRODUCTS = ['), PAGE.indexOf('];', PAGE.indexOf('const PRODUCTS = [')));
@@ -82,6 +121,27 @@ ok(prices.length === 25 && prices.every((p) => p > 0), 'все цены поло
 const seasonSets = [...productBlock.matchAll(/season: \[([\d,\s]+)\]/g)].map((m) => m[1].split(',').map((x) => +x.trim()));
 const badSeason = seasonSets.filter((s) => s.some((v, i) => v < 1 || v > 12 || (i > 0 && v <= s[i - 1])));
 ok(badSeason.length === 0, 'месяцы сезона идут по возрастанию 1..12', `нарушений ${badSeason.length}`);
+
+/* Execute the actual pure storefront helpers with the same allowlisted IDs. */
+const basketHelpers = ['cleanCart', 'planCrateAdd', 'parseSharedCart'].map(name =>
+  PAGE.match(new RegExp(`^      function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?^      \\}`, 'm'))?.[0] || '');
+const helpers = runInNewContext(`
+  const PRODUCTS = ${JSON.stringify(ids.map(id => ({ id })))};
+  const byId = id => PRODUCTS.find(p => p.id === id);
+  ${basketHelpers.join('\n')}
+  ({ parseSharedCart, planCrateAdd });
+`);
+const share = '#cart=apple:1,pear:1';
+ok(JSON.stringify(helpers.parseSharedCart(share)) === '{"apple":1,"pear":1}' &&
+  CASE.includes(`href="./${share}"`), 'пример в кейсе открывает корректную корзину по ссылке');
+for (const bad of ['#cart=apple:31', '#cart=apple:0', '#cart=apple:01', '#cart=apple:1e1',
+  '#cart=apple:1,apple:2', '#cart=apple:1,', '#cart=missing:1', '#cart=apple:1:2', '#cart=' + 'a'.repeat(512)]) {
+  ok(helpers.parseSharedCart(bad) === null, 'некорректный состав по ссылке отклоняется', bad.slice(0, 35));
+}
+const currentCart = Object.freeze({ apple: 29, pear: 30 });
+const plan = helpers.planCrateAdd(currentCart, [{ p: { id: 'apple' }, qty: 2 }, { p: { id: 'pear' }, qty: 1 }]);
+ok(JSON.stringify(plan) === '{"updates":[["apple",30]],"capped":true}' && currentCart.apple === 29,
+  'ящик соблюдает лимит и не меняет входную корзину сам');
 
 /* ---------- 5. каждый генерируемый путь к фото лежит в репозитории ---------- */
 const template = (PAGE.match(/const photoSrc = \(id, w = (\d+), h = (\d+)\) => `([^`]+)`;/) || []).slice(1);
@@ -235,7 +295,7 @@ for (const [, body] of palettes) {
 }
 
 const fontPreloads = [...PAGE.matchAll(/<link rel="preload" as="font"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-ok(fontPreloads.length >= 6, 'критичные шрифты предзагружаются', `${fontPreloads.length} файлов`);
+ok(fontPreloads.length === 1 && /golos-text.*woff2$/.test(fontPreloads[0]), 'предзагружается только основной вариативный шрифт', `${fontPreloads.length} файлов`);
 const missingPreload = fontPreloads.filter((h) => !existsSync(`${ROOT}/${h}`));
 ok(missingPreload.length === 0, 'все предзагруженные файлы лежат в репозитории', missingPreload.join(', ') || fontPreloads.length + ' путей');
 const imgPreload = (PAGE.match(/<link rel="preload" as="image"[^>]*href="([^"]+)"/) || [])[1] || '';
@@ -269,8 +329,25 @@ const releaseScript = readFileSync(`${ROOT}/make_zip.py`, 'utf8');
 const releaseList = (releaseScript.match(/TEXT_FILES = \(([\s\S]*?)\)/) || [])[1] || '';
 const releaseFiles = [...releaseList.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 ok(!/downloadZipBtn|zip-export-btn|downloadProjectZip/.test(PAGE), 'скачивание служебного архива не выставлено на витрине');
+const footer = PAGE.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0] ?? '';
+ok((footer.match(/>Сделано ssrjkk</g) || []).length === 1,
+  'подпись SSRJKK один раз в подвале витрины');
 ok(!/chkCardNum|chkCardCvc|confirmPayBtn|checkoutDialog/.test(PAGE), 'витрина не имитирует оплату и не собирает данные карты');
-ok(/id="sendTgOrderBtn"/.test(PAGE) && /encodeURIComponent\(buildOrderText\(\)\)/.test(PAGE), 'покупатель открывает черновик заявки в Telegram');
+ok(/<a[^>]+id="sendTgOrderBtn"[^>]+target="_blank"[^>]+rel="noopener noreferrer"/.test(PAGE) &&
+  PAGE.includes("TG_URL + '?text=' + encodeURIComponent(text.value)"), 'черновик открывается обычной безопасной ссылкой без всплывающего окна');
+ok(PAGE.includes('draftUrl.length > MAX_DRAFT_URL_LENGTH') && PAGE.includes('link.href = copyFirst ? TG_URL : draftUrl'),
+  'длинная заявка не передаётся через URL: остаются ручной чат и копирование');
+ok(/id="cartOrderStatus"[^>]*role="status"/.test(PAGE) && PAGE.includes('Заявка не отправлена сайтом'),
+  'корзина не объявляет заявку отправленной');
+ok(/<html[^>]+data-cards="2d"/.test(PAGE), 'каталог открывается в спокойном 2D-режиме');
+ok(PAGE.includes("replace(/ё/g, 'е')") && PAGE.includes('words.every(word => searchableProducts'), 'поиск учитывает несколько слов и ё/е');
+ok(/id="catalogCount"[^>]+role="status"/.test(PAGE), 'результаты поиска доступны скринридеру');
+ok(PAGE.includes("getElementById('meterGoodsPaid').textContent = formatRub(subtotal - discount)"), 'порог доставки считает товары после скидки, без курьерского тарифа');
+ok(/id="manualOrderDetails"/.test(PAGE) && /<textarea[^>]+id="manualOrderText"[^>]+readonly/.test(PAGE),
+  'есть текст заявки, если Telegram не откроется');
+ok(!/name="og:description"[^>]+оплатите|property="og:description"[^>]+оплатите/.test(PAGE),
+  'превью не обещает оплату на сайте');
+ok(PAGE.includes('id="visit"') && PAGE.includes('Доставка и оплата'), 'условия доставки видны до оформления');
 ok(!/msg-(?:max|wa|vk)/.test(PAGE), 'нет подмены других мессенджеров ссылкой на Telegram');
 ok(releaseFiles.includes('index.html'), 'архив включает index.html', `${releaseFiles.length} файлов`);
 const missingRelease = releaseFiles.filter((f) => !existsSync(`${ROOT}/${f}`));

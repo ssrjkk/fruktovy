@@ -2,14 +2,14 @@
 <html lang="ru" data-theme="market">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Страница не найдена — Фруктовая лавка</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#1B4D3E">
   <link rel="icon" href="/fruktovy/assets/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/fruktovy/assets/icon-192.png">
-  <link rel="stylesheet" href="/fruktovy/assets/fonts.css">
+  <link rel="stylesheet" href="/fruktovy/assets/fonts.css?v=typography-2">
   <style>
     :root {
       --linen: #FAF5EC;
@@ -27,12 +27,11 @@
       place-items: center;
       background: var(--linen);
       color: var(--ink);
-      font-family: "Manrope", system-ui, "Segoe UI", sans-serif;
+      font-family: "Golos Text", system-ui, "Segoe UI", sans-serif;
       padding: 24px;
     }
     .page-404 { max-width: 560px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
     .page-404 img { width: 84px; height: 84px; }
-    .serif { font-family: "Cormorant Garamond", Georgia, serif; }
     h1 { font-size: clamp(28px, 6vw, 40px); margin: 0; }
     p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink-muted); }
     .page-404-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
@@ -51,7 +50,7 @@
 <body>
   <main class="page-404">
     <img src="/fruktovy/assets/logo.svg" alt="Фруктовая лавка" width="84" height="84">
-    <h1 class="serif">404 — такой страницы нет</h1>
+    <h1>404 — такой страницы нет</h1>
     <p>Зато в лавке каждый день с 08:00 до 21:00 лежат свежие фрукты, овощи, орехи и специи.</p>
     <div class="page-404-actions">
       <a class="btn btn-primary" href="/fruktovy/">На прилавок</a>
