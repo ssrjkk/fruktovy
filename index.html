@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-8qWB6ObejU3vkpkr7cp8BYwFc5NW7yc9CF8F6ip+HGA='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-fWF9N/21OeNar6N6RBryIY7g6JIPs7TPnVEjpTOkYSU='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -1775,7 +1775,14 @@
     .cart-order-note { margin: 0; color: var(--ink-muted); font-size: 13px; line-height: 1.5; }
     .cart-order-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .cart-order-actions .btn-primary { flex: 1 1 205px; }
-    .cart-order-actions .btn:disabled { opacity: .65; cursor: not-allowed; }
+    .cart-order-actions .btn:disabled, .cart-order-actions [aria-disabled="true"] { opacity: .65; cursor: not-allowed; }
+    .cart-order-review { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .cart-order-review[hidden], .cart-order-note[hidden] { display: none; }
+    .cart-order-title { margin: 0; font-size: 16px; }
+    .cart-order-status { margin: 0; color: var(--ink); font-size: 13px; }
+    .cart-order-status:empty { margin-top: -10px; }
+    .cart-order-fallback { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+    .cart-order-fallback a { text-decoration: underline; text-underline-offset: 3px; }
     .footer-inner {
       display: flex;
       flex-wrap: wrap;
@@ -2933,17 +2940,26 @@
           <button type="button" class="wish-chip" data-wish="Красиво сложить в подарок" aria-pressed="false">В подарок</button>
         </div>
 
-        <p class="cart-order-note" id="cartOrderNote">Откроется черновик сообщения. Оплата на сайте не принимается; адрес и способ оплаты согласуйте с продавцом в Telegram.</p>
-        <div class="cart-order-actions">
-          <button type="button" id="clearCartBtn" class="btn btn-outline">Очистить</button>
-          <button type="button" id="sendTgOrderBtn" class="btn btn-primary" disabled aria-describedby="cartOrderNote">Открыть заявку в Telegram</button>
-        </div>
-        <details id="manualOrderDetails" class="cart-manual" hidden>
-          <summary>Telegram не открылся?</summary>
-          <label for="manualOrderText">Текст заявки для @ssrjkk</label>
-          <textarea id="manualOrderText" rows="4" readonly></textarea>
-          <button type="button" id="copyOrderTextBtn" class="btn btn-outline">Скопировать заявку</button>
-        </details>
+        <section id="cartOrderReview" class="cart-order-review" aria-labelledby="cartOrderReviewTitle" hidden>
+          <h3 id="cartOrderReviewTitle" class="cart-order-title">Проверьте заявку</h3>
+          <p class="cart-order-note" id="cartOrderNote">Проверьте товары, сумму и способ получения. Заявка не отправляется автоматически: нажмите «Отправить» в чате с @ssrjkk. Продавец подтвердит наличие и сумму; оплаты на сайте нет.</p>
+          <p class="cart-order-note" id="longDraftNote" hidden>Для этой корзины ссылка слишком длинная. Скопируйте полный текст заявки, откройте чат и вставьте его.</p>
+          <div class="cart-order-actions">
+            <a id="sendTgOrderBtn" class="btn btn-primary" target="_blank" rel="noopener noreferrer" aria-describedby="cartOrderNote" aria-disabled="true">Открыть черновик в Telegram</a>
+            <button type="button" id="copyOrderTextBtn" class="btn btn-outline">Скопировать заявку</button>
+          </div>
+          <p id="cartOrderStatus" class="cart-order-status" role="status"></p>
+          <details id="manualOrderDetails" class="cart-manual">
+            <summary>Посмотреть текст или открыть чат вручную</summary>
+            <label for="manualOrderText">Текст заявки для @ssrjkk</label>
+            <textarea id="manualOrderText" rows="4" readonly></textarea>
+            <div class="cart-order-fallback">
+              <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer">Чат с @ssrjkk</a>
+              <span>Вставьте текст в чат и отправьте сами.</span>
+            </div>
+          </details>
+        </section>
+        <button type="button" id="clearCartBtn" class="btn btn-outline">Очистить корзину</button>
       </div>
     </div>
   </dialog>
@@ -3031,6 +3047,7 @@
       const TG_URL = `https://t.me/${TG_HANDLE}`;
       const FREE_DELIVERY_FROM = 2500;
       const COURIER_FEE = 250;
+      const MAX_DRAFT_URL_LENGTH = 1800; // Conservative cap for in-app browser handoffs.
       const PROMOS = {
         'РЫНОК10': { type: 'percent', value: 10, label: 'Скидка 10% по промокоду РЫНОК10' },
         'ПРИВЕТ': { type: 'fixed', value: 200, label: 'Скидка 200 ₽ по промокоду ПРИВЕТ' }
@@ -3715,11 +3732,7 @@
         document.getElementById('sumDelivery').textContent = !count ? '—' : state.delivery === 'pickup' ? 'Самовывоз' : deliveryFee ? formatRub(deliveryFee) : 'Бесплатно';
         document.getElementById('sumGrand').textContent = formatRub(total);
 
-        document.getElementById('sendTgOrderBtn').disabled = entries.length === 0;
-        const manual = document.getElementById('manualOrderDetails');
-        manual.hidden = entries.length === 0;
-        if (manual.hidden) manual.open = false;
-        document.getElementById('manualOrderText').value = count ? buildOrderText() : '';
+        renderOrderHandoff(count);
         const body = document.getElementById('cartItems');
         const focused = document.activeElement;
         const control = body.contains(focused) && focused.matches('[data-inc], [data-dec]') ? focused : null;
@@ -3781,34 +3794,63 @@
         ].filter(Boolean).join('\n');
       }
 
+      function renderOrderHandoff(count) {
+        const review = document.getElementById('cartOrderReview');
+        const link = document.getElementById('sendTgOrderBtn');
+        const manual = document.getElementById('manualOrderDetails');
+        const text = document.getElementById('manualOrderText');
+        const status = document.getElementById('cartOrderStatus');
+        const button = document.getElementById('clearCartBtn');
+        review.hidden = !count;
+        button.disabled = !count;
+        status.textContent = '';
+        if (!count) {
+          link.removeAttribute('href');
+          link.setAttribute('aria-disabled', 'true');
+          text.value = '';
+          manual.open = false;
+          return;
+        }
+        text.value = buildOrderText();
+        const draftUrl = TG_URL + '?text=' + encodeURIComponent(text.value);
+        const copyFirst = draftUrl.length > MAX_DRAFT_URL_LENGTH;
+        link.href = copyFirst ? TG_URL : draftUrl;
+        link.removeAttribute('aria-disabled');
+        link.textContent = copyFirst ? 'Открыть чат в Telegram' : 'Открыть черновик в Telegram';
+        document.getElementById('longDraftNote').hidden = !copyFirst;
+      }
+
       async function copyOrderText() {
-        const { entries } = cartStats();
-        if (!entries.length) return;
+        const snapshot = cartStats();
+        if (!snapshot.entries.length) return;
         const field = document.getElementById('manualOrderText');
-        field.value = buildOrderText();
+        const status = document.getElementById('cartOrderStatus');
+        const delivery = state.delivery;
+        const draft = buildOrderText();
+        field.value = draft;
         try {
-          await navigator.clipboard.writeText(field.value);
-          showToast('Заявка скопирована. Отправьте её продавцу в Telegram.');
+          await navigator.clipboard.writeText(draft);
+          savePreparedBasket(snapshot, delivery);
+          status.textContent = 'Текст скопирован. Вставьте его в чат и нажмите «Отправить».';
         } catch (err) {
+          document.getElementById('manualOrderDetails').open = true;
           field.focus();
           field.select();
-          showToast('Текст выделен. Скопируйте его вручную.');
+          status.textContent = 'Скопируйте выделенный текст вручную, затем вставьте его в чат.';
         }
       }
 
-      function sendTelegramOrder() {
-        const { entries, total } = cartStats();
+      function savePreparedBasket({ entries, total }, delivery) {
         if (!entries.length) return;
-        const rawCart = Object.fromEntries(entries);
+        const rawCart = cleanCart(Object.fromEntries(entries));
+        const key = JSON.stringify(rawCart);
         const label = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         state.lastOrder = rawCart;
         writeJSON(KEYS.last, rawCart);
-        state.orders.unshift({ date: label, rawCart, total, delivery: state.delivery });
-        state.orders = state.orders.slice(0, 15);
+        state.orders = [{ date: label, rawCart, total, delivery }, ...state.orders.filter(draft =>
+          draft.delivery !== delivery || JSON.stringify(draft.rawCart) !== key)].slice(0, 15);
         writeJSON(KEYS.orders, state.orders);
         syncBagBadges();
-        window.open(`${TG_URL}?text=${encodeURIComponent(buildOrderText())}`, '_blank', 'noopener,noreferrer');
-        showToast('Отправьте черновик в Telegram. Если он не открылся, скопируйте заявку из корзины.');
       }
 
       function renderOrdersModal() {
@@ -4293,7 +4335,13 @@
         document.getElementById('closeCartBtn').addEventListener('click', () => cartDialog.close());
         cartDialog.addEventListener('click', e => { if (e.target === cartDialog) cartDialog.close(); });
         document.getElementById('shareCartBtn').addEventListener('click', copyCartShareLink);
-        document.getElementById('sendTgOrderBtn').addEventListener('click', sendTelegramOrder);
+        document.getElementById('sendTgOrderBtn').addEventListener('click', event => {
+          if (!event.currentTarget.hasAttribute('href')) { event.preventDefault(); return; }
+          const snapshot = cartStats();
+          if (event.currentTarget.href !== TG_URL) savePreparedBasket(snapshot, state.delivery);
+          document.getElementById('cartOrderStatus').textContent =
+            'Заявка не отправлена сайтом. Если Telegram не открылся, скопируйте текст или откройте чат вручную.';
+        });
         document.getElementById('copyOrderTextBtn').addEventListener('click', copyOrderText);
 
         document.getElementById('togglePromoBtn').addEventListener('click', e => {

@@ -289,7 +289,12 @@ const footer = PAGE.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0]
 ok((footer.match(/>Сделано ssrjkk</g) || []).length === 1,
   'подпись SSRJKK один раз в подвале витрины');
 ok(!/chkCardNum|chkCardCvc|confirmPayBtn|checkoutDialog/.test(PAGE), 'витрина не имитирует оплату и не собирает данные карты');
-ok(/id="sendTgOrderBtn"/.test(PAGE) && /encodeURIComponent\(buildOrderText\(\)\)/.test(PAGE), 'покупатель открывает черновик заявки в Telegram');
+ok(/<a[^>]+id="sendTgOrderBtn"[^>]+target="_blank"[^>]+rel="noopener noreferrer"/.test(PAGE) &&
+  PAGE.includes("TG_URL + '?text=' + encodeURIComponent(text.value)"), 'черновик открывается обычной безопасной ссылкой без всплывающего окна');
+ok(PAGE.includes('draftUrl.length > MAX_DRAFT_URL_LENGTH') && PAGE.includes('link.href = copyFirst ? TG_URL : draftUrl'),
+  'длинная заявка не передаётся через URL: остаются ручной чат и копирование');
+ok(/id="cartOrderStatus"[^>]*role="status"/.test(PAGE) && PAGE.includes('Заявка не отправлена сайтом'),
+  'корзина не объявляет заявку отправленной');
 ok(/<html[^>]+data-cards="2d"/.test(PAGE), 'каталог открывается в спокойном 2D-режиме');
 ok(/id="manualOrderDetails"/.test(PAGE) && /<textarea[^>]+id="manualOrderText"[^>]+readonly/.test(PAGE),
   'есть текст заявки, если Telegram не откроется');
