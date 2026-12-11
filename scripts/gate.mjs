@@ -274,6 +274,12 @@ ok((footer.match(/>Сделано ssrjkk</g) || []).length === 1,
   'подпись SSRJKK один раз в подвале витрины');
 ok(!/chkCardNum|chkCardCvc|confirmPayBtn|checkoutDialog/.test(PAGE), 'витрина не имитирует оплату и не собирает данные карты');
 ok(/id="sendTgOrderBtn"/.test(PAGE) && /encodeURIComponent\(buildOrderText\(\)\)/.test(PAGE), 'покупатель открывает черновик заявки в Telegram');
+ok(/<html[^>]+data-cards="2d"/.test(PAGE), 'каталог открывается в спокойном 2D-режиме');
+ok(/id="manualOrderDetails"/.test(PAGE) && /<textarea[^>]+id="manualOrderText"[^>]+readonly/.test(PAGE),
+  'есть текст заявки, если Telegram не откроется');
+ok(!/name="og:description"[^>]+оплатите|property="og:description"[^>]+оплатите/.test(PAGE),
+  'превью не обещает оплату на сайте');
+ok(PAGE.includes('id="visit"') && PAGE.includes('Доставка и оплата'), 'условия доставки видны до оформления');
 ok(!/msg-(?:max|wa|vk)/.test(PAGE), 'нет подмены других мессенджеров ссылкой на Telegram');
 ok(releaseFiles.includes('index.html'), 'архив включает index.html', `${releaseFiles.length} файлов`);
 const missingRelease = releaseFiles.filter((f) => !existsSync(`${ROOT}/${f}`));

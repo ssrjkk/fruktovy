@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="market" data-cards="3d">
+<html lang="ru" data-theme="market" data-cards="2d">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +18,7 @@
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="Фруктовая лавка">
   <meta property="og:title" content="Фруктовая лавка — Живой прилавок в Санкт-Петербурге">
-  <meta property="og:description" content="25 отборных позиций с утреннего завоза: фрукты, бакинские овощи, орехи, сухофрукты, чурчхела и специи. Соберите пакет онлайн, оплатите или отправьте заказ в Telegram.">
+  <meta property="og:description" content="25 отборных позиций с утреннего завоза: фрукты, бакинские овощи, орехи, сухофрукты, чурчхела и специи. Соберите корзину и отправьте заявку продавцу в Telegram.">
   <meta property="og:url" content="https://ssrjkk.github.io/fruktovy/">
   <meta property="og:image" content="https://ssrjkk.github.io/fruktovy/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -42,9 +42,7 @@
         if (savedCards === '2d' || savedCards === '3d') {
           document.documentElement.dataset.cards = savedCards;
         } else {
-          var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-          document.documentElement.dataset.cards = (prefersReduced || isCoarse) ? '2d' : '3d';
+          document.documentElement.dataset.cards = '2d';
         }
       } catch (e) {
         document.documentElement.dataset.theme = 'market';
@@ -124,7 +122,7 @@
             "name": "Актуальны ли цены на прилавке и как работает оплата?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Все цены в рублях за килограмм, штуку или 100 г обновляются под утренний завоз. Достаточно отправить готовый список продавцу в Telegram: счёт СБП или на карту придёт там же, либо оплатите при получении — онлайн-эквайринг на сайте не подключён."
+              "text": "Цены указаны за килограмм, штуку или 100 г. Наличие и окончательную сумму подтвердит продавец в Telegram. На сайте оплата не принимается."
             }
           },
           {
@@ -132,7 +130,7 @@
             "name": "Можно ли забрать без очереди или заказать доставку по городу?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Да! Выберите в корзине «Самовывоз» (бесплатно) или «Курьер» (250 ₽, бесплатно при заказе от 2 500 ₽) — мы заранее взвесим и аккуратно упакуем пакет."
+              "text": "Самовывоз бесплатный, адрес и время согласуем в Telegram. Доставка по Санкт-Петербургу стоит 250 ₽ и бесплатна при сумме товаров от 2 500 ₽ после скидок."
             }
           },
           {
@@ -639,6 +637,16 @@
       color: var(--header-ink);
     }
     @media (min-width: 1024px) { .burger-btn { display: none; } }
+    @media (max-width: 560px) {
+      .header-inner { height: 62px; gap: 8px; }
+      .brand-link { flex: 1; gap: 8px; }
+      .brand-name { display: block; font-size: 20px; white-space: normal; }
+      .brand-crest { width: 36px; height: 36px; }
+      .header-actions { gap: 8px; flex: none; }
+      .bag-trigger { gap: 6px; padding: 0 10px; }
+      .bag-label { display: none; }
+    }
+
 
     .mobile-menu {
       display: none;
@@ -772,6 +780,11 @@
       color: var(--hero-muted);
       font-weight: 600;
     }
+    @media (max-width: 560px) {
+      .hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-fact:first-child { display: none; }
+    }
+
 
     .hero-arches {
       display: grid;
@@ -1211,9 +1224,11 @@
       width: 100%;
       height: 100%;
       display: block;
-      object-fit: contain;
-      padding: 6px;
+      object-fit: cover;
+      object-position: center;
     }
+    .product-card[data-product-id="herbs"] .card-media img { object-position: center 22%; }
+    .product-card[data-product-id="pepper"] .card-media img { object-position: center 66%; }
 
     .card-badges {
       position: absolute;
@@ -1942,6 +1957,7 @@
     }
     .cart-body {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       padding: 16px 20px;
       display: flex;
@@ -1966,6 +1982,14 @@
       flex-direction: column;
       gap: 10px;
     }
+    @media (max-width: 560px), (max-height: 700px) {
+      .cart-shell { overflow-y: auto; }
+      .cart-head, .cart-meter, .cart-foot, .cart-body { flex: 0 0 auto; }
+      .cart-body { overflow: visible; }
+    }
+    .cart-manual { font-size: 13px; }
+    .cart-manual summary { min-height: 44px; padding: 10px 0; cursor: pointer; color: var(--ink); }
+    .cart-manual label { display: block; margin-bottom: 4px; color: var(--ink-muted); }
     .cart-foot textarea {
       width: 100%;
       min-height: 52px;
@@ -2129,6 +2153,7 @@
       transition: transform 0.15s ease;
     }
     .hub-m-btn:hover { transform: scale(1.1); }
+    @media (max-width: 560px) { .hub-messengers { display: none; } }
     @media (pointer: coarse) { .hub-m-btn { width: 44px; height: 44px; } }
 
     .chat-fab {
@@ -2446,9 +2471,9 @@
           <span id="hdrOrdersCount" class="tnum" style="opacity:0.8;">(0)</span>
         </button>
 
-        <button type="button" id="openCartBtn" class="bag-trigger" aria-label="Открыть ваш пакет">
+        <button type="button" id="openCartBtn" class="bag-trigger" aria-label="Открыть корзину">
           <svg class="icon"><use href="#ic-bag"/></svg>
-          <span>Пакет</span>
+          <span class="bag-label">Корзина</span>
           <span id="hdrBagWeight" class="bag-weight-hdr tnum"></span>
           <span id="hdrBagCount" class="bag-count tnum">0</span>
         </button>
@@ -2486,25 +2511,25 @@
         <div>
           <div class="status-pill">
             <span id="statusDot" class="status-dot"></span>
-            <span id="statusText">Открыто сегодня до 21:00 · Санкт-Петербург</span>
+            <span id="statusText">Ежедневно 08:00–21:00 · Санкт-Петербург</span>
           </div>
 
-          <h1 class="hero-title">Живой прилавок <em>свежих фруктов</em> в Санкт-Петербурге</h1>
-          <p class="hero-lead">Каждое утро в 07:30 раскладываем по деревянным лоткам спелые мандарины, бакинские томаты, грецкий орех нового урожая, мягкую чурчхелу и ароматные специи. Соберите пакет онлайн — взвесим к вашему приходу или привезём домой.</p>
+          <h1 class="hero-title">Фрукты и овощи <em>с доставкой</em> по Петербургу</h1>
+          <p class="hero-lead">Фрукты, овощи, орехи и сухофрукты. Соберите корзину, проверьте предварительную сумму и отправьте заявку продавцу в Telegram.</p>
 
           <div class="hero-ctas">
-            <a href="#catalog" class="btn btn-primary">Выбрать на прилавке</a>
-            <a href="#builder" class="btn btn-outline">Собрать 3D-ящик</a>
+            <a href="#catalog" class="btn btn-primary">Смотреть каталог</a>
+            <a href="#visit" class="btn btn-outline">Доставка и оплата</a>
           </div>
 
           <div class="hero-facts">
             <div class="hero-fact">
               <strong class="tnum">25</strong>
-              <span>отборных позиций</span>
+              <span>товаров в каталоге</span>
             </div>
             <div class="hero-fact">
-              <strong class="tnum">СПб</strong>
-              <span>доставка по городу</span>
+              <strong class="tnum">250 ₽</strong>
+              <span>доставка по СПб, от 2 500 ₽ бесплатно</span>
             </div>
             <div class="hero-fact">
               <strong class="tnum">08:00–21:00</strong>
@@ -2515,7 +2540,7 @@
 
         <div class="hero-arches" aria-label="Витрина свежего завоза">
           <div class="arch-card">
-            <img src="assets/img/38444064-640x480.jpg" alt="Спелые бакинские помидоры" width="640" height="480" decoding="async" onerror="__fdImgFallback(this,'#B83526','Бакинские томаты')">
+            <img src="assets/img/catalog/tomato.webp" alt="Спелые томаты" width="640" height="480" decoding="async" onerror="__fdImgFallback(this,'#B83526','Бакинские томаты')">
             <span class="arch-caption">Бакинские томаты</span>
           </div>
           <div class="arch-card is-center">
@@ -2523,7 +2548,7 @@
             <span class="arch-caption">Хит завоза · Мандарины</span>
           </div>
           <div class="arch-card">
-            <img src="assets/img/31665655-640x480.jpg" alt="Свежая чурчхела на гранате" width="640" height="480" decoding="async" onerror="__fdImgFallback(this,'#782433','Чурчхела')">
+            <img src="assets/img/catalog/churchkhela.webp" alt="Чурчхела" width="640" height="480" decoding="async" onerror="__fdImgFallback(this,'#782433','Чурчхела')">
             <span class="arch-caption">Свежая чурчхела</span>
           </div>
         </div>
@@ -2566,7 +2591,7 @@
     <section id="catalog" class="section">
       <div class="container">
         <p class="eyebrow">Ряды прилавков</p>
-        <h2 class="section-title">Цифровой прилавок — <em>25 позиций</em></h2>
+        <h2 class="section-title">Каталог <em>продуктов</em></h2>
 
         <div class="catalog-toolbar">
           <div id="catTabs" class="cat-tabs" role="group" aria-label="Категории прилавка"></div>
@@ -2594,8 +2619,8 @@
             </div>
 
             <div class="view-switch" role="group" aria-label="Режим карточек: 3D или 2D">
-              <button type="button" class="view-btn" data-card-mode="3d" aria-pressed="true" title="Объёмные 3D-карточки прилавка">3D карточки</button>
-              <button type="button" class="view-btn" data-card-mode="2d" aria-pressed="false" title="Лёгкие плоские 2D-карточки">2D</button>
+              <button type="button" class="view-btn" data-card-mode="3d" aria-pressed="false" title="Объёмные 3D-карточки прилавка">3D карточки</button>
+              <button type="button" class="view-btn" data-card-mode="2d" aria-pressed="true" title="Лёгкие плоские 2D-карточки">2D</button>
             </div>
           </div>
 
@@ -2722,14 +2747,17 @@
     <!-- Visit -->
     <section id="visit" class="section">
       <div class="container">
-        <p class="eyebrow">Ждём в Санкт-Петербурге</p>
-        <h2 class="section-title">Санкт-Петербург</h2>
+        <p class="eyebrow">Санкт-Петербург</p>
+        <h2 class="section-title">Доставка и оплата</h2>
         <div class="visit-grid">
           <div class="visit-card">
             <div>
-              <p style="margin:0 0 12px;font-size:15.5px;">Подскажем лучший сорт, дадим понюхать специи и соберём пакет прямо к вашему приходу.</p>
+              <p style="margin:0 0 12px;font-size:15.5px;">Заявка не списывает деньги и не подтверждает заказ автоматически. Продавец уточнит наличие, итоговую сумму и время получения в Telegram.</p>
               <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;color:var(--ink-muted);">
                 <li><strong style="color:var(--ink);">Город:</strong> Санкт-Петербург</li>
+                <li><strong style="color:var(--ink);">Самовывоз:</strong> бесплатно, адрес и время согласуем в Telegram.</li>
+                <li><strong style="color:var(--ink);">Доставка по СПб:</strong> 250 ₽, бесплатно от 2 500 ₽ за товары после скидок.</li>
+                <li><strong style="color:var(--ink);">Оплата:</strong> после подтверждения продавцом, не на сайте.</li>
                 <li><strong style="color:var(--ink);">Режим работы:</strong> ежедневно 08:00–21:00</li>
                 <li><strong style="color:var(--ink);">Связь:</strong> <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer">@ssrjkk</a></li>
               </ul>
@@ -2764,11 +2792,11 @@
         <div class="faq-list">
           <details class="faq-item" open>
             <summary>Актуальны ли цены на прилавке и как работает оплата?<span>+</span></summary>
-            <p>Все цены в рублях за килограмм, штуку или 100 г обновляются под утренний завоз. Достаточно отправить готовый список продавцу в Telegram: счёт СБП или на карту придёт там же, либо оплатите при получении — онлайн-эквайринг на сайте не подключён.</p>
+            <p>Цены указаны за килограмм, штуку или 100 г. Наличие и окончательную сумму подтвердит продавец в Telegram. На сайте оплата не принимается.</p>
           </details>
           <details class="faq-item">
             <summary>Можно ли забрать без очереди или заказать доставку по городу?<span>+</span></summary>
-            <p>Да! Выберите в корзине «Самовывоз» (бесплатно) или «Курьер» (250 ₽, бесплатно при заказе от 2 500 ₽) — мы заранее взвесим и аккуратно упакуем пакет.</p>
+            <p>Самовывоз бесплатный, адрес и время согласуем в Telegram. Доставка по Санкт-Петербургу стоит 250 ₽ и бесплатна при сумме товаров от 2 500 ₽ после скидок.</p>
           </details>
           <details class="faq-item">
             <summary>Как вы отбираете спелость фруктов и овощей?<span>+</span></summary>
@@ -2845,7 +2873,7 @@
     <div class="cart-shell">
       <div class="cart-head">
         <div>
-          <h2 id="cartHeading" class="serif" style="font-size:28px;margin:0;line-height:1;">Ваш пакет</h2>
+          <h2 id="cartHeading" class="serif" style="font-size:28px;margin:0;line-height:1;">Корзина</h2>
           <div id="cartSub" class="tnum" style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">Пока пусто</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -2853,7 +2881,7 @@
             <svg class="icon" style="width:15px;height:15px;"><use href="#ic-share"/></svg>
             <span>Ссылка</span>
           </button>
-          <button type="button" id="closeCartBtn" class="btn btn-outline" style="height:36px;width:36px;padding:0;" aria-label="Закрыть пакет">✕</button>
+          <button type="button" id="closeCartBtn" class="btn btn-outline" style="height:36px;width:36px;padding:0;" aria-label="Закрыть корзину">✕</button>
         </div>
       </div>
 
@@ -2898,6 +2926,12 @@
           <button type="button" id="clearCartBtn" class="btn btn-outline">Очистить</button>
           <button type="button" id="sendTgOrderBtn" class="btn btn-primary" disabled aria-describedby="cartOrderNote">Открыть заявку в Telegram</button>
         </div>
+        <details id="manualOrderDetails" class="cart-manual" hidden>
+          <summary>Telegram не открылся?</summary>
+          <label for="manualOrderText">Текст заявки для @ssrjkk</label>
+          <textarea id="manualOrderText" rows="4" readonly></textarea>
+          <button type="button" id="copyOrderTextBtn" class="btn btn-outline">Скопировать заявку</button>
+        </details>
       </div>
     </div>
   </dialog>
@@ -3077,9 +3111,9 @@
 
       const GALLERY_ITEMS = [
         { photo: 1002778, productId: 'mandarin', color: '#D95823', caption: 'Свежие мандарины с зелёной веточкой' },
-        { photo: 38444064, color: '#B83526', caption: 'Мясистые бакинские томаты' },
-        { photo: 19396252, color: '#704B2F', caption: 'Светлый грецкий орех нового урожая' },
-        { photo: 31665655, color: '#782433', caption: 'Мягкая чурчхела на гранатовом соке' }
+        { photo: 38444064, productId: 'tomato', color: '#B83526', caption: 'Мясистые бакинские томаты' },
+        { photo: 19396252, productId: 'walnut', color: '#704B2F', caption: 'Светлый грецкий орех нового урожая' },
+        { photo: 31665655, productId: 'churchkhela', color: '#782433', caption: 'Мягкая чурчхела на гранатовом соке' }
       ];
 
       function readJSON(key, fallback) {
@@ -3114,10 +3148,11 @@
       }
       const formatKg = kg => `~${kg.toFixed(1).replace('.', ',')} кг`;
       const formatRub = n => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
+      const formatQuantity = (product, quantity) => product.unit === '100 г' ? `${quantity * 100} г` : `${quantity} ${product.unit}`;
 
       const state = {
         theme: document.documentElement.dataset.theme || 'market',
-        cardMode: document.documentElement.dataset.cards || '3d',
+        cardMode: document.documentElement.dataset.cards || '2d',
         cat: 'all',
         search: '',
         sort: 'default',
@@ -3201,7 +3236,7 @@
           if (dot) dot.classList.toggle('is-closed', !isOpen);
           if (txt) txt.textContent = isOpen
             ? 'Открыто сегодня до 21:00 · Санкт-Петербург'
-            : 'Откроемся завтра в 08:00 · Заказ на сайте круглосуточно';
+            : `Откроемся ${mskHour < 8 ? 'сегодня' : 'завтра'} в 08:00 · Заявку можно подготовить сейчас`;
         } catch (err) {}
       }
 
@@ -3209,7 +3244,7 @@
          3. CART LOGIC, BAYMARD INLINE STEPPER, FLY-TO-BAG & URL SHARING
          ---------------------------------------------------------------------- */
       function cartStats() {
-        const entries = Object.entries(state.cart).filter(([, q]) => q > 0);
+        const entries = Object.entries(state.cart).filter(([id, q]) => byId(id) && Number.isInteger(q) && q > 0 && q <= 30);
         const count = entries.length;
         let kg = 0;
         let subtotal = 0;
@@ -3226,7 +3261,7 @@
           discount = promo.type === 'percent' ? Math.round(subtotal * promo.value / 100) : Math.min(subtotal, promo.value);
         }
         const afterDiscount = Math.max(0, subtotal - discount);
-        const deliveryFee = (state.delivery === 'courier' && afterDiscount > 0 && afterDiscount < FREE_DELIVERY_FROM) ? COURIER_FEE : 0;
+        const deliveryFee = (state.delivery === 'courier' && count > 0 && afterDiscount < FREE_DELIVERY_FROM) ? COURIER_FEE : 0;
         const total = afterDiscount + deliveryFee;
 
         return { entries, count, kg, subtotal, discount, deliveryFee, total };
@@ -3278,7 +3313,7 @@
 
       function setCartQty(id, nextQty, sourceEl) {
         const prev = state.cart[id] || 0;
-        const clamped = Math.max(0, Math.min(30, Number(nextQty) || 0));
+        const clamped = Math.max(0, Math.min(30, Math.trunc(Number(nextQty) || 0)));
         if (clamped === 0) delete state.cart[id];
         else state.cart[id] = clamped;
 
@@ -3301,7 +3336,7 @@
         pairs.forEach(pair => {
           const [id, q] = pair.split(':');
           const qty = Number(q);
-          if (byId(id) && qty > 0 && qty <= 30) {
+          if (byId(id) && Number.isInteger(qty) && qty > 0 && qty <= 30) {
             state.cart[id] = qty;
             loaded++;
           }
@@ -3312,26 +3347,36 @@
         }
       }
 
-      function copyCartShareLink() {
+      async function copyCartShareLink() {
         const { entries } = cartStats();
         if (!entries.length) {
-          showToast('Сначала добавьте товары в пакет');
+          showToast('Сначала добавьте товары в корзину');
           return;
         }
         const hash = '#cart=' + entries.map(([id, q]) => `${id}:${q}`).join(',');
         const url = `${location.origin}${location.pathname}${hash}`;
         try {
+          await navigator.clipboard.writeText(url);
+          showToast('Ссылка на корзину скопирована');
+        } catch (err) {
+          const focused = document.activeElement;
           const ta = document.createElement('textarea');
           ta.value = url;
+          ta.readOnly = true;
           ta.style.position = 'fixed';
           ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-          showToast('Ссылка на пакет скопирована');
-        } catch (err) {
-          showToast('Не удалось скопировать ссылку');
+          cartDialog.appendChild(ta);
+          let copied = false;
+          try {
+            ta.select();
+            copied = document.execCommand('copy');
+          } catch (err) {
+            // Some browsers disallow copying even after a button click.
+          } finally {
+            ta.remove();
+            if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+          }
+          showToast(copied ? 'Ссылка на корзину скопирована' : 'Не удалось скопировать ссылку');
         }
       }
 
@@ -3389,7 +3434,7 @@
         const seasonal = inSeason(p);
         const fav = state.favs.has(p.id);
         return `
-          <article class="product-card" data-tilt-card>
+          <article class="product-card" data-tilt-card data-product-id="${p.id}">
             <div class="card-sheen" aria-hidden="true"></div>
             <div class="card-media">
               <div class="card-media-clip">
@@ -3631,11 +3676,24 @@
         const discRow = document.getElementById('sumDiscountRow');
         discRow.style.display = discount > 0 ? 'flex' : 'none';
         document.getElementById('sumDiscount').textContent = `−${formatRub(discount)}`;
-        document.getElementById('sumDelivery').textContent = deliveryFee > 0 ? formatRub(deliveryFee) : 'Бесплатно';
+        document.getElementById('sumDelivery').textContent = !count ? '—' : state.delivery === 'pickup' ? 'Самовывоз' : deliveryFee ? formatRub(deliveryFee) : 'Бесплатно';
         document.getElementById('sumGrand').textContent = formatRub(total);
 
         document.getElementById('sendTgOrderBtn').disabled = entries.length === 0;
+        const manual = document.getElementById('manualOrderDetails');
+        manual.hidden = entries.length === 0;
+        if (manual.hidden) manual.open = false;
+        document.getElementById('manualOrderText').value = count ? buildOrderText() : '';
         const body = document.getElementById('cartItems');
+        const focused = document.activeElement;
+        const control = body.contains(focused) && focused.matches('[data-inc], [data-dec]') ? focused : null;
+        const refocusQuantity = () => {
+          if (!control) return;
+          const attribute = control.hasAttribute('data-inc') ? 'data-inc' : 'data-dec';
+          const id = control.getAttribute(attribute);
+          const target = Array.from(body.querySelectorAll(`[${attribute}]`)).find(btn => btn.getAttribute(attribute) === id);
+          (target || body.querySelector('button') || document.getElementById('closeCartBtn')).focus({ preventScroll: true });
+        };
         if (!entries.length) {
           body.innerHTML = `
             <div style="text-align:center;padding:34px 12px;color:var(--ink-muted);">
@@ -3644,6 +3702,7 @@
               ${state.lastOrder ? '<button type="button" id="repeatLastBtn" class="btn btn-brand">Повторить корзину</button>' : ''}
             </div>
           `;
+          refocusQuantity();
           return;
         }
 
@@ -3655,7 +3714,7 @@
               <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="52" height="52" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
-                <div style="font-size:12px;color:var(--ink-muted);" class="tnum">${formatRub(p.price)} / ${p.unit} · <strong>${formatRub(p.price * qty)}</strong></div>
+                <div style="font-size:12px;color:var(--ink-muted);" class="tnum">${formatQuantity(p, qty)} · ${formatRub(p.price)} за ${p.unit} · <strong>${formatRub(p.price * qty)}</strong></div>
               </div>
               <div class="qty-stepper" style="width:116px;height:36px;flex-shrink:0;">
                 <button type="button" data-dec="${p.id}" aria-label="Уменьшить количество: ${p.name}" style="height:36px;">−</button>
@@ -3665,22 +3724,40 @@
             </div>
           `;
         }).join('');
+        refocusQuantity();
       }
 
       function buildOrderText() {
-        const { entries, kg, total } = cartStats();
+        const { entries, kg, subtotal, discount, deliveryFee, total } = cartStats();
         const lines = entries.map(([id, q], i) => {
           const p = byId(id);
-          return `${i + 1}. ${p.name} — ${q} ${p.unit} (${formatRub(p.price * q)})`;
+          return `${i + 1}. ${p.name} — ${formatQuantity(p, q)} (${formatRub(p.price * q)})`;
         });
         const wishes = [...state.wishes].join(', ');
         return [
           'Здравствуйте! Хочу уточнить наличие и оформить заявку с сайта «Фруктовая лавка»:',
           ...lines,
-          `Предварительно: ${formatRub(total)} (${formatKg(kg)})`,
-          `Получение: ${state.delivery === 'courier' ? 'доставка курьером' : 'самовывоз (СПб)'}`,
+          `Товары: ${formatRub(subtotal)}`,
+          discount ? `Промокод ${state.promoCode}: −${formatRub(discount)}` : '',
+          state.delivery === 'courier' ? `Доставка курьером: ${formatRub(deliveryFee)}` : 'Получение: самовывоз (СПб), 0 ₽',
+          `Предварительный итог: ${formatRub(total)} (${formatKg(kg)})`,
           wishes ? `Пожелания: ${wishes}` : ''
         ].filter(Boolean).join('\n');
+      }
+
+      async function copyOrderText() {
+        const { entries } = cartStats();
+        if (!entries.length) return;
+        const field = document.getElementById('manualOrderText');
+        field.value = buildOrderText();
+        try {
+          await navigator.clipboard.writeText(field.value);
+          showToast('Заявка скопирована. Отправьте её продавцу в Telegram.');
+        } catch (err) {
+          field.focus();
+          field.select();
+          showToast('Текст выделен. Скопируйте его вручную.');
+        }
       }
 
       function sendTelegramOrder() {
@@ -3695,7 +3772,7 @@
         writeJSON(KEYS.orders, state.orders);
         syncBagBadges();
         window.open(`${TG_URL}?text=${encodeURIComponent(buildOrderText())}`, '_blank', 'noopener,noreferrer');
-        showToast('Черновик открыт. Отправьте его продавцу в Telegram.');
+        showToast('Отправьте черновик в Telegram. Если он не открылся, скопируйте заявку из корзины.');
       }
 
       function renderOrdersModal() {
@@ -3756,10 +3833,10 @@
           reply = 'Нажмите «Есть промокод?» в корзине и введите РЫНОК10 (скидка 10% на всё) или ПРИВЕТ (−200 ₽ на заказ).';
           addLink = false;
         } else if (q.includes('доставк') || q.includes('самовывоз')) {
-          reply = `Самовывоз всегда бесплатный. Курьер по Санкт-Петербургу — 250 ₽, а при заказе от ${formatRub(FREE_DELIVERY_FROM)} привезём бесплатно!`;
+          reply = `Самовывоз бесплатный. Курьер по Санкт-Петербургу — 250 ₽, бесплатно от ${formatRub(FREE_DELIVERY_FROM)} за товары после скидок. Адрес и время согласуйте в Telegram.`;
           addLink = false;
         } else if (q.includes('оплат') || q.includes('карт') || q.includes('сбп')) {
-          reply = 'Онлайн-эквайринг на сайте не подключён: отправьте пакет в Telegram — придёт счёт СБП или на карту, либо оплатите курьеру или на кассе при получении.';
+          reply = 'На сайте оплата не принимается. Отправьте заявку в Telegram: продавец подтвердит наличие, сумму и доступные способы оплаты.';
           addLink = false;
         }
         setTimeout(() => appendChatMsg(reply, 'bot', addLink), 450);
@@ -4067,6 +4144,7 @@
             else state.wishes.add(w);
             wishBtn.classList.toggle('is-active', state.wishes.has(w));
             wishBtn.setAttribute('aria-pressed', String(state.wishes.has(w)));
+            document.getElementById('manualOrderText').value = buildOrderText();
             return;
           }
 
@@ -4179,6 +4257,7 @@
         cartDialog.addEventListener('click', e => { if (e.target === cartDialog) cartDialog.close(); });
         document.getElementById('shareCartBtn').addEventListener('click', copyCartShareLink);
         document.getElementById('sendTgOrderBtn').addEventListener('click', sendTelegramOrder);
+        document.getElementById('copyOrderTextBtn').addEventListener('click', copyOrderText);
 
         document.getElementById('togglePromoBtn').addEventListener('click', e => {
           const row = document.getElementById('promoRow');
