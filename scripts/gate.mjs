@@ -296,6 +296,9 @@ ok(PAGE.includes('draftUrl.length > MAX_DRAFT_URL_LENGTH') && PAGE.includes('lin
 ok(/id="cartOrderStatus"[^>]*role="status"/.test(PAGE) && PAGE.includes('Заявка не отправлена сайтом'),
   'корзина не объявляет заявку отправленной');
 ok(/<html[^>]+data-cards="2d"/.test(PAGE), 'каталог открывается в спокойном 2D-режиме');
+ok(PAGE.includes("replace(/ё/g, 'е')") && PAGE.includes('words.every(word => searchableProducts'), 'поиск учитывает несколько слов и ё/е');
+ok(/id="catalogCount"[^>]+role="status"/.test(PAGE), 'результаты поиска доступны скринридеру');
+ok(PAGE.includes("getElementById('meterGoodsPaid').textContent = formatRub(subtotal - discount)"), 'порог доставки считает товары после скидки, без курьерского тарифа');
 ok(/id="manualOrderDetails"/.test(PAGE) && /<textarea[^>]+id="manualOrderText"[^>]+readonly/.test(PAGE),
   'есть текст заявки, если Telegram не откроется');
 ok(!/name="og:description"[^>]+оплатите|property="og:description"[^>]+оплатите/.test(PAGE),
