@@ -20,6 +20,12 @@
 </section>
 <section id="result" hidden>
 <h2>Статус заказа</h2><p id="number"></p><p id="status" role="status"></p>
+<div id="provider" hidden>
+<p>Используйте только тестовую карту из инструкции ЮKassa. Данные карты вводятся на стороне ЮKassa, не на сайте магазина.</p>
+<button id="startPayment" type="button">Подготовить оплату в тестовой ЮKassa</button>
+<a id="paymentLink" class="checkout-link" rel="noreferrer" hidden>Перейти на тестовую страницу ЮKassa</a>
+<button id="refreshPayment" type="button" hidden>Проверить статус</button>
+</div>
 <div id="simulate"><button id="paid" type="button">Сымитировать оплату</button>
 <button id="cancel" type="button">Сымитировать отмену</button></div>
 </section>

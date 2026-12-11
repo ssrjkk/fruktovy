@@ -33,8 +33,31 @@ function showRows(q){
 function renderOrder(order){
  review.hidden=true;result.hidden=false;
  get('number').textContent='Тестовый заказ № '+order.id;
- get('status').textContent={'awaiting_demo':'Ожидает тестового результата.',demo_paid:'Тестовая оплата подтверждена. Денег не списывали.',demo_cancelled:'Тестовая оплата отменена.'}[order.status];
+ const msg={
+  awaiting_demo:'Ожидает тестового результата.',
+  demo_paid:'Тестовая оплата подтверждена. Денег не списывали.',
+  demo_cancelled:'Тестовая оплата отменена.',
+  yoo_test_ready:'Заказ создан. Можно подготовить тестовую оплату.',
+  yoo_test_pending:'Ожидает подтверждения тестовой ЮKassa.',
+  yoo_test_paid:'ЮKassa подтвердила тестовую оплату. Денег не списывали.',
+  yoo_test_cancelled:'ЮKassa подтвердила отмену тестовой оплаты.'
+ };
+ get('status').textContent=msg[order.status]??'Статус не подтверждён.';
  get('simulate').hidden=order.status!=='awaiting_demo';
+ get('provider').hidden=order.mode!=='yookassa-test';
+ get('startPayment').hidden=order.status!=='yoo_test_ready';
+ get('startPayment').disabled=order.quote.total<1;
+ get('refreshPayment').hidden=order.status!=='yoo_test_pending';
+ const payLink=get('paymentLink');
+ payLink.hidden=true;payLink.removeAttribute('href');
+ if(order.status==='yoo_test_pending' && order.paymentLink) {
+  const url=new URL(order.paymentLink);
+  if(url.protocol==='https:' && ['yoomoney.ru','yookassa.ru'].includes(url.hostname) && !url.username && !url.password && !url.port){
+   payLink.href=url.href;payLink.hidden=false;
+  }
+ }
+ if(order.status==='yoo_test_ready' && order.quote.total<1)feedback.textContent='Нулевую сумму не нужно оплачивать.';
+
 }
 function onFail(err){feedback.textContent=err.message || 'Не удалось продолжить.';}
 async function recalc(){
@@ -64,7 +87,7 @@ confirm.addEventListener('click',async()=>{
  try{
   const order=await request('/api/orders',{verb:'POST',value:flow.draft,key:flow.key});
   history.replaceState(null,'','/checkout?order='+encodeURIComponent(order.id));
-  renderOrder(order);feedback.textContent='';
+  feedback.textContent='';renderOrder(order);
  }catch(err){onFail(err);}
  finally{flow.busy=false;confirm.disabled=!flow.draft;['refresh','delivery','promo'].forEach(id=>{get(id).disabled=false;});}
 });
@@ -76,6 +99,19 @@ for(const [id,outcome] of [['paid','demo_paid'],['cancel','demo_cancelled']]){
   try {renderOrder(await request('/api/orders/'+encodeURIComponent(orderId)+'/simulate',{verb:'POST',value:{status:outcome}}));feedback.textContent='';}
   catch(err){onFail(err);}
   finally{flow.busy=false;}
+ });
+}
+for(const [id,create] of [['startPayment',true],['refreshPayment',false]]){
+ get(id).addEventListener('click',async()=>{
+  if(flow.busy)return;
+  flow.busy=true;get(id).disabled=true;
+  const orderId=new URLSearchParams(location.search).get('order');
+  try{
+   const path='/api/orders/'+encodeURIComponent(orderId)+(create?'/payment':'');
+   const order=await request(path,create?{verb:'POST',value:{}}:undefined);
+   feedback.textContent='';renderOrder(order);
+  }catch(err){onFail(err);}
+  finally{flow.busy=false;get(id).disabled=false;}
  });
 }
 const orderId=new URLSearchParams(location.search).get('order');
