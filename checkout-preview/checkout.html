@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тестовый заказ · Фруктовая лавка</title>
+<link rel="stylesheet" href="/assets/fonts.css"><link rel="stylesheet" href="/checkout.css">
+<script src="/checkout.js" defer></script></head>
+<body><main>
+<a href="/">← К каталогу</a>
+<p class="badge">Тестовый режим · деньги не списываются</p>
+<h1>Оформление заказа</h1>
+<p>Здесь можно проверить, как сайт рассчитывает корзину, выдаёт номер заказа и показывает результат оплаты.</p>
+<section id="review">
+<h2>Получение</h2>
+<label for="delivery">Выберите способ</label>
+<select id="delivery"><option value="pickup">Самовывоз</option><option value="courier">Курьер</option></select>
+<label for="promo">Промокод (необязательно)</label><input id="promo" maxlength="12">
+<button id="refresh" type="button">Пересчитать</button>
+<h2>Состав и сумма</h2><ul id="lines"></ul><dl id="cost"></dl>
+<button id="confirm" type="button" disabled>Создать тестовый заказ</button>
+</section>
+<section id="result" hidden>
+<h2>Статус заказа</h2><p id="number"></p><p id="status" role="status"></p>
+<div id="provider" hidden>
+<p>Используйте только тестовую карту из инструкции ЮKassa. Данные карты вводятся на стороне ЮKassa, не на сайте магазина.</p>
+<button id="startPayment" type="button">Подготовить оплату в тестовой ЮKassa</button>
+<a id="paymentLink" class="checkout-link" rel="noreferrer" hidden>Перейти на тестовую страницу ЮKassa</a>
+<button id="refreshPayment" type="button" hidden>Проверить статус</button>
+</div>
+<div id="simulate"><button id="paid" type="button">Сымитировать оплату</button>
+<button id="cancel" type="button">Сымитировать отмену</button></div>
+</section>
+<p id="feedback" role="status"></p>
+</main></body></html>
