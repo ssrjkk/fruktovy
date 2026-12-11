@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-FGNVYi2mnzRa83b3E20+YAbfBoeWIGMKKM8D0AS2p3U='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -75,20 +75,18 @@
           '</svg>';
         img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
       };
+      document.addEventListener('error', function (event) {
+        var img = event.target;
+        if (img instanceof HTMLImageElement && img.dataset.fallbackColor) {
+          window.__fdImgFallback(img, img.dataset.fallbackColor, img.dataset.fallbackLabel);
+        }
+      }, true);
     })();
   </script>
 
   <!-- Vendored fonts: Cormorant Garamond + Manrope, Cyrillic subsets, self-hosted -->
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cormorant-garamond-cyrillic-700-normal.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cormorant-garamond-latin-700-normal.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/manrope-cyrillic-400.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/manrope-latin-400.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/manrope-cyrillic-700.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/manrope-latin-700.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cormorant-garamond-cyrillic-700-italic.woff2">
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cormorant-garamond-latin-700-italic.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/golos-text-cyrillic-latin.woff2">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="preconnect" href="https://t.me">
 
   <!-- Structured Data (JSON-LD): GroceryStore + FAQPage (1:1 synced with visible FAQ) -->
   <script type="application/ld+json">
@@ -387,7 +385,7 @@
       background-color: var(--bg);
       background-image: var(--canvas-tex);
       color: var(--ink);
-      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       line-height: 1.55;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
@@ -735,14 +733,15 @@
     .status-dot.is-closed { background: var(--accent); box-shadow: 0 0 0 4px rgba(184, 61, 27, 0.22); }
 
     .hero-title {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: clamp(38px, 5.4vw, 64px);
+      font-family: 'Golos Text', sans-serif;
+      font-size: clamp(40px, 5.4vw, 68px);
       font-weight: 700;
       line-height: 1.03;
       margin: 0 0 18px;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.045em;
+      text-wrap: balance;
     }
-    .hero-title em { font-style: italic; color: var(--accent); }
+    .hero-title em { font-style: normal; color: var(--accent); }
     html[data-theme="fig"] .hero-title em,
     html[data-theme="emerald"] .hero-title em,
     html[data-theme="night"] .hero-title em { color: var(--gold); }
@@ -2401,6 +2400,15 @@
       .chat-quick-btn { padding: 10px 14px; }
     }
 
+    .skip-catalog { position: fixed; top: 8px; left: 8px; z-index: 9999; transform: translateY(-160%); }
+    .skip-catalog:focus { transform: none; }
+    .catalog-photo-note { color: var(--ink-muted); margin: -4px 0 16px; font-size: 13px; }
+    html[data-cards="2d"] .product-card { border: 1px solid var(--border-strong); box-shadow: 0 4px 16px rgba(37, 27, 21, .08); }
+    html[data-cards="2d"] .product-card:hover { box-shadow: 0 8px 20px rgba(37, 27, 21, .13); }
+    .card-price-row { flex-wrap: wrap; height: auto; min-height: 28px; }
+    .card-price-val { font-size: 18px; font-weight: 750; }
+    .unit-pill, html[data-theme="market"] .unit-pill { color: var(--ink-muted); background: transparent; padding: 0; font-weight: 500; }
+
     @media print {
       .site-header, .market-awning, .hero-arches, .ticker, #builder, .chat-widget, .chat-fab,
       .floating-hub, .hub-messengers, .card-media, .card-action-slot, .cart-foot, .modal-close,
@@ -2423,6 +2431,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-catalog btn btn-brand" href="#catalog">Перейти к каталогу</a>
   <!-- Inline SVG Sprite -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
     <symbol id="ic-crown" viewBox="0 0 24 24"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/><path d="M5 21h14"/></symbol>
@@ -2529,7 +2538,7 @@
             </div>
             <div class="hero-fact">
               <strong class="tnum">250 ₽</strong>
-              <span>доставка по СПб, от 2 500 ₽ бесплатно</span>
+              <span>доставка по СПб, от 2&nbsp;500&nbsp;₽ бесплатно</span>
             </div>
             <div class="hero-fact">
               <strong class="tnum">08:00–21:00</strong>
@@ -2540,15 +2549,15 @@
 
         <div class="hero-arches" aria-label="Витрина свежего завоза">
           <div class="arch-card">
-            <img src="assets/img/catalog/tomato.webp" alt="Спелые томаты" width="640" height="480" decoding="async" onerror="__fdImgFallback(this,'#B83526','Бакинские томаты')">
+            <img src="assets/img/catalog/tomato.webp" alt="Спелые томаты" width="640" height="480" decoding="async" data-fallback-color="#B83526" data-fallback-label="Бакинские томаты">
             <span class="arch-caption">Бакинские томаты</span>
           </div>
           <div class="arch-card is-center">
-            <img src="assets/img/catalog/mandarin.webp" alt="Мандарины с листьями" width="640" height="480" fetchpriority="high" decoding="async" onerror="__fdImgFallback(this,'#D95823','Мандарины')">
+            <img src="assets/img/catalog/mandarin.webp" alt="Мандарины с листьями" width="640" height="480" fetchpriority="high" decoding="async" data-fallback-color="#D95823" data-fallback-label="Мандарины">
             <span class="arch-caption">Хит завоза · Мандарины</span>
           </div>
           <div class="arch-card">
-            <img src="assets/img/catalog/churchkhela.webp" alt="Чурчхела" width="640" height="480" decoding="async" onerror="__fdImgFallback(this,'#782433','Чурчхела')">
+            <img src="assets/img/catalog/churchkhela.webp" alt="Чурчхела" width="640" height="480" decoding="async" data-fallback-color="#782433" data-fallback-label="Чурчхела">
             <span class="arch-caption">Свежая чурчхела</span>
           </div>
         </div>
@@ -2588,10 +2597,11 @@
     </section>
 
     <!-- Main Market Catalog with Baymard Stepper & 2D/3D Switcher -->
-    <section id="catalog" class="section">
+    <section id="catalog" class="section" tabindex="-1">
       <div class="container">
         <p class="eyebrow">Ряды прилавков</p>
         <h2 class="section-title">Каталог <em>продуктов</em></h2>
+        <p class="catalog-photo-note">Фото для примера. Сорт и наличие уточняйте в Telegram.</p>
 
         <div class="catalog-toolbar">
           <div id="catTabs" class="cat-tabs" role="group" aria-label="Категории прилавка"></div>
@@ -2599,7 +2609,7 @@
           <div class="filter-row">
             <div class="search-box">
               <svg class="icon search-ic"><use href="#ic-search"/></svg>
-              <input id="searchInput" type="search" placeholder="Найти на прилавке (нажмите /)" aria-label="Поиск товаров">
+              <input id="searchInput" type="search" placeholder="Поиск по названию" aria-label="Поиск товаров">
               <button type="button" id="clearSearchBtn" class="search-clear" aria-label="Очистить поиск">✕</button>
             </div>
 
@@ -2607,6 +2617,8 @@
               <option value="default">По рядам</option>
               <option value="season">Сначала в сезоне</option>
               <option value="az">По алфавиту А–Я</option>
+              <option value="price-low">По цене за единицу ↑</option>
+              <option value="price-high">По цене за единицу ↓</option>
             </select>
 
             <button type="button" id="seasonOnlyBtn" class="season-toggle" aria-pressed="false">
@@ -2626,7 +2638,7 @@
 
           <div class="catalog-meta">
             <span id="catalogCount" class="tnum">Показано: 25 из 25</span>
-            <span>Откройте карточку, чтобы рассмотреть фото. Фото иллюстративные.</span>
+            <span>Откройте карточку, чтобы рассмотреть фото.</span>
           </div>
         </div>
 
@@ -3128,12 +3140,22 @@
 
       const byId = id => PRODUCTS.find(p => p.id === id);
       const inSeason = (p, m = CURRENT_MONTH) => p.season.includes(m);
+      function cleanCart(saved) {
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+        return Object.fromEntries(PRODUCTS.map(({ id }) => [id, saved[id]])
+          .filter(([, qty]) => Number.isInteger(qty) && qty > 0 && qty <= 30));
+      }
+      function readProductIds(key, limit) {
+        const saved = readJSON(key, []);
+        if (!Array.isArray(saved)) return [];
+        const allowed = new Set(PRODUCTS.map(p => p.id));
+        return [...new Set(saved.filter(id => allowed.has(id)))].slice(0, limit);
+      }
       function readDrafts() {
         const saved = readJSON(KEYS.orders, []);
         if (!Array.isArray(saved)) return [];
         const drafts = saved.slice(0, 15).flatMap(record => {
-          if (!record || !record.rawCart || typeof record.rawCart !== 'object') return [];
-          const rawCart = Object.fromEntries(Object.entries(record.rawCart).filter(([id, qty]) => byId(id) && Number.isInteger(qty) && qty > 0 && qty <= 30));
+          const rawCart = cleanCart(record?.rawCart);
           if (!Object.keys(rawCart).length) return [];
           return [{
             date: typeof record.date === 'string' ? record.date.slice(0, 30) : '',
@@ -3158,11 +3180,11 @@
         sort: 'default',
         seasonOnly: false,
         viewMode: 'aisles',
-        cart: readJSON(KEYS.cart, {}),
-        lastOrder: readJSON(KEYS.last, null),
+        cart: cleanCart(readJSON(KEYS.cart, {})),
+        lastOrder: cleanCart(readJSON(KEYS.last, null)),
         orders: readDrafts(),
-        favs: new Set(readJSON(KEYS.favs, [])),
-        recent: readJSON(KEYS.recent, []),
+        favs: new Set(readProductIds(KEYS.favs, PRODUCTS.length)),
+        recent: readProductIds(KEYS.recent, 6),
         delivery: 'pickup',
         promoCode: null,
         wishes: new Set(),
@@ -3185,7 +3207,16 @@
         const host = document.getElementById('toastHost');
         const el = document.createElement('div');
         el.className = 'toast';
-        el.innerHTML = `<span>${text}</span>${undoFn ? '<button type="button" class="toast-undo">Отменить</button>' : ''}`;
+        const body = document.createElement('span');
+        body.textContent = text;
+        el.append(body);
+        if (undoFn) {
+          const undo = document.createElement('button');
+          undo.type = 'button';
+          undo.className = 'toast-undo';
+          undo.textContent = 'Отменить';
+          el.append(undo);
+        }
         host.appendChild(el);
         if (undoFn) {
           el.querySelector('.toast-undo').addEventListener('click', () => {
@@ -3312,6 +3343,7 @@
       }
 
       function setCartQty(id, nextQty, sourceEl) {
+        if (!byId(id)) return;
         const prev = state.cart[id] || 0;
         const clamped = Math.max(0, Math.min(30, Math.trunc(Number(nextQty) || 0)));
         if (clamped === 0) delete state.cart[id];
@@ -3329,6 +3361,7 @@
       }
 
       function hydrateCartFromHash() {
+        if (location.hash.length > 512) return;
         const m = location.hash.match(/^#cart=([a-z0-9:,-]+)$/i);
         if (!m) return;
         const pairs = m[1].split(',');
@@ -3390,7 +3423,7 @@
           return `
             <article class="chalk-hit">
               <div class="chalk-hit-top">
-                <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="64" height="64" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+                <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="64" height="64" loading="lazy" decoding="async" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
                 <div>
                   <h3>${p.name}</h3>
                   <p>${formatRub(p.price)} / ${p.unit} · ${p.tag}</p>
@@ -3438,7 +3471,7 @@
             <div class="card-sheen" aria-hidden="true"></div>
             <div class="card-media">
               <div class="card-media-clip">
-                <img src="${productPhotoSrc(p.id)}" alt="${p.name} — ${p.desc}" width="640" height="480" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+                <img src="${productPhotoSrc(p.id)}" alt="${p.name} — ${p.desc}" width="640" height="480" loading="lazy" decoding="async" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
               </div>
               <div class="card-badges">
                 ${seasonal ? '<span class="badge badge-season">В сезоне</span>' : ''}
@@ -3482,6 +3515,9 @@
           list = [...list].sort((a, b) => Number(inSeason(b)) - Number(inSeason(a)));
         } else if (state.sort === 'az') {
           list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+        } else if (state.sort === 'price-low' || state.sort === 'price-high') {
+          const direction = state.sort === 'price-low' ? 1 : -1;
+          list.sort((a, b) => direction * (a.price - b.price));
         }
 
         document.getElementById('catalogCount').textContent = `Показано: ${list.length} из ${PRODUCTS.length}`;
@@ -3561,7 +3597,7 @@
 
         document.getElementById('peekThumbs').innerHTML = PEEK_ANGLES.map((a, i) => `
           <button type="button" class="peek-thumb-btn" data-peek-angle="${i}" aria-pressed="${i === 0}">
-            <img src="${productPhotoSrc(p.id)}" alt="${p.name} — ${a.label}" width="240" height="180" style="transform:${a.transform};filter:${a.filter};" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+            <img src="${productPhotoSrc(p.id)}" alt="${p.name} — ${a.label}" width="240" height="180" style="transform:${a.transform};filter:${a.filter};" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
             <span class="peek-thumb-lbl">${a.label}</span>
           </button>
         `).join('');
@@ -3629,7 +3665,7 @@
             const rot = ((idx % 2 === 0 ? -1 : 1) * (4 + (idx % 3) * 3));
             return `
               <button type="button" class="crate-token" data-peek="${p.id}" title="${p.name}" style="--tz:${tz}px;--rot:${rot}deg;">
-                <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="50" height="50" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+                <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="50" height="50" loading="lazy" decoding="async" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
               </button>
             `;
           }).join('');
@@ -3638,7 +3674,7 @@
         document.getElementById('builderList').innerHTML = state.crateItems.map(({ p, qty }) => `
           <div class="builder-row">
             <div style="display:flex;align-items:center;gap:11px;min-width:0;">
-              <img src="${productPhotoSrc(p.id)}" alt="" width="40" height="40" class="builder-row-thumb" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+              <img src="${productPhotoSrc(p.id)}" alt="" width="40" height="40" class="builder-row-thumb" loading="lazy" decoding="async" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
               <div style="min-width:0;">
                 <button type="button" data-peek="${p.id}" style="font-weight:800;font-size:14px;text-align:left;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${p.name}</button>
                 <span style="font-size:12px;color:var(--ink-muted);">${p.tag}${inSeason(p) ? ' · в сезоне' : ''}</span>
@@ -3699,7 +3735,7 @@
             <div style="text-align:center;padding:34px 12px;color:var(--ink-muted);">
               <p class="serif" style="font-size:26px;color:var(--ink);margin:0 0 8px;">Пакет пока пуст</p>
               <p style="margin:0 0 16px;font-size:14px;">Добавляйте плоды прямо с прилавка или повторите сохранённую корзину.</p>
-              ${state.lastOrder ? '<button type="button" id="repeatLastBtn" class="btn btn-brand">Повторить корзину</button>' : ''}
+              ${Object.keys(state.lastOrder).length ? '<button type="button" id="repeatLastBtn" class="btn btn-brand">Повторить корзину</button>' : ''}
             </div>
           `;
           refocusQuantity();
@@ -3711,7 +3747,7 @@
           if (!p) return '';
           return `
             <div class="cart-item">
-              <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="52" height="52" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+              <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="52" height="52" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
                 <div style="font-size:12px;color:var(--ink-muted);" class="tnum">${formatQuantity(p, qty)} · ${formatRub(p.price)} за ${p.unit} · <strong>${formatRub(p.price * qty)}</strong></div>
@@ -3962,7 +3998,7 @@
         const items = PRODUCTS.filter(p => inSeason(p, state.selectedMonth));
         document.getElementById('seasonChips').innerHTML = items.map(p => `
           <button type="button" class="season-chip" data-peek="${p.id}">
-            <img src="${productPhotoSrc(p.id)}" alt="" width="30" height="30" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${p.color}','${p.name}')">
+            <img src="${productPhotoSrc(p.id)}" alt="" width="30" height="30" loading="lazy" decoding="async" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
             <span>${p.name}</span>
           </button>
         `).join('');
@@ -3984,7 +4020,7 @@
       function renderGallery() {
         document.getElementById('galleryGrid').innerHTML = GALLERY_ITEMS.map((g, i) => `
           <button type="button" class="gallery-tile" data-lb="${i}">
-            <img src="${(g.productId ? productPhotoSrc(g.productId) : photoSrc(g.photo, 640, 480))}" alt="${g.caption}" width="640" height="480" loading="lazy" decoding="async" onerror="__fdImgFallback(this,'${g.color}','${g.caption}')">
+            <img src="${(g.productId ? productPhotoSrc(g.productId) : photoSrc(g.photo, 640, 480))}" alt="${g.caption}" width="640" height="480" loading="lazy" decoding="async" data-fallback-color="${g.color}" data-fallback-label="${g.caption}">
             <span class="gallery-cap">${g.caption}</span>
           </button>
         `).join('');
@@ -4040,7 +4076,8 @@
           const decBtn = e.target.closest('[data-dec]');
           if (decBtn) {
             const id = decBtn.dataset.dec;
-            const prev = state.cart[id] || 0;
+            if (!byId(id)) return;
+        const prev = state.cart[id] || 0;
             setCartQty(id, prev - 1);
             if (prev === 1) {
               const p = byId(id);
@@ -4162,7 +4199,7 @@
             return;
           }
 
-          if (e.target.closest('#repeatLastBtn') && state.lastOrder) {
+          if (e.target.closest('#repeatLastBtn') && Object.keys(state.lastOrder).length) {
             state.cart = { ...state.lastOrder };
             writeJSON(KEYS.cart, state.cart);
             syncBagBadges();
@@ -4286,7 +4323,7 @@
 
         document.getElementById('applyPromoBtn').addEventListener('click', () => {
           const code = document.getElementById('promoInput').value.trim().toUpperCase();
-          if (PROMOS[code]) {
+          if (Object.hasOwn(PROMOS, code)) {
             state.promoCode = code;
             syncBagBadges();
             renderCartDrawer();

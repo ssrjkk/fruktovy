@@ -4,6 +4,7 @@
    В CI:  jobs.quality → шаг «Quality gate».
    Гейт fail-closed: любая просадка порога или отсутствующий файл = exit 1. */
 
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const ROOT = process.cwd();
@@ -49,6 +50,16 @@ const csp = (PAGE.match(/Content-Security-Policy" content="([^"]+)"/) || [])[1] 
 ok(/img-src 'self' data:/.test(csp), 'CSP img-src только self', csp.slice(0, 40));
 ok(/object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp), 'CSP object-src/base-uri закрыты');
 
+const scriptPolicy = csp.match(/(?:^|;\s*)script-src ([^;]+)/)?.[1]?.split(/\s+/) || [];
+const scriptHashes = [...PAGE.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+  .map(([, body]) => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
+ok(scriptHashes.length === 3 && scriptPolicy.length === scriptHashes.length &&
+  scriptHashes.every(h => scriptPolicy.includes(h)), 'CSP разрешает только хеши текущих блоков скриптов');
+ok(csp.includes("script-src-attr 'none'") && !/\son[a-z]+="/i.test(PAGE),
+  'инлайн-обработчики заблокированы; заглушки фото используют подписанный скрипт');
+ok(csp.includes("connect-src 'none'") && csp.includes("form-action 'none'"),
+  'фоновая отправка данных и отправка форм заблокированы');
+
 /* ---------- 3. локальные пути существуют ---------- */
 const staticRefs = [...PAGE.matchAll(/(?:src|href)="((?!https?:|data:|#|mailto:|tel:)[^"]+)"/g)]
   .map((m) => m[1].replace(/^\.\//, ''))
@@ -57,7 +68,7 @@ const missingRefs = [...new Set(staticRefs)].filter((r) => !existsSync(`${ROOT}/
 ok(missingRefs.length === 0, 'все статические ссылки ведут на файлы репозитория', missingRefs.join(', ') || `${new Set(staticRefs).size} ссылок`);
 const fontFiles = [...new Set([...FONTSCSS.matchAll(/url\("(fonts\/[^"]+)"\)/g)].map((m) => m[1]))];
 const missingFonts = fontFiles.filter((f) => !existsSync(`${ROOT}/assets/${f}`));
-ok(fontFiles.length >= 8 && missingFonts.length === 0, 'подмножества шрифтов на диске', `${fontFiles.length} файлов`);
+ok(fontFiles.includes('fonts/golos-text-cyrillic-latin.woff2') && missingFonts.length === 0, 'подмножества шрифтов на диске', `${fontFiles.length} файлов`);
 const families = [...new Set([...FONTSCSS.matchAll(/font-family:\s*"([^"]+)"/g)].map((m) => m[1]))];
 const cyrSubsets = fontFiles.filter((f) => /cyrillic/.test(f));
 ok(families.every((f) => cyrSubsets.some((p) => p.includes(f.toLowerCase().replace(/\s+/g, '-')))), 'у каждой семьи есть cyrillic-подмножество', families.join(', '));
@@ -235,7 +246,7 @@ for (const [, body] of palettes) {
 }
 
 const fontPreloads = [...PAGE.matchAll(/<link rel="preload" as="font"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-ok(fontPreloads.length >= 6, 'критичные шрифты предзагружаются', `${fontPreloads.length} файлов`);
+ok(fontPreloads.length === 1 && /golos-text.*woff2$/.test(fontPreloads[0]), 'предзагружается только основной вариативный шрифт', `${fontPreloads.length} файлов`);
 const missingPreload = fontPreloads.filter((h) => !existsSync(`${ROOT}/${h}`));
 ok(missingPreload.length === 0, 'все предзагруженные файлы лежат в репозитории', missingPreload.join(', ') || fontPreloads.length + ' путей');
 const imgPreload = (PAGE.match(/<link rel="preload" as="image"[^>]*href="([^"]+)"/) || [])[1] || '';
