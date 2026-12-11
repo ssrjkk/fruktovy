@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Фруктовая лавка — как устроен магазин · ssrjkk</title>
+  <meta name="description" content="Кейс интернет-магазина: каталог весовых товаров, корзина с расчётом доставки и заявка в Telegram. Реальные экраны и разбор решений.">
+  <meta name="theme-color" content="#f8f3e9">
+  <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/case.html">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts.css?v=typography-2">
+  <style>
+    :root{color-scheme:light;--paper:#f8f3e9;--light:#fffcf7;--ink:#1d2e25;--quiet:#4f6057;--green:#214e3c;--line:#d9d4c6;--accent:#903f29}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.6 "Golos Text",system-ui,sans-serif}
+    h1,h2,h3,p,figure{margin:0}
+    h1,h2{font-family:"Lora",Georgia,serif;font-weight:600;line-height:1.1;letter-spacing:-.036em;text-wrap:balance}
+    h1{font-size:clamp(2.3rem,6.4vw,5rem);max-width:15ch}
+    h2{font-size:clamp(1.8rem,4.3vw,3.1rem)}
+    h3{font-size:1.05rem;line-height:1.4}
+    p{max-width:64ch}
+    a{color:var(--green);text-underline-offset:.2em}
+    a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+    img{display:block;max-width:100%;height:auto}
+    .wrap{width:min(1120px,calc(100% - 2.5rem));margin-inline:auto}
+    .line{border-bottom:1px solid var(--line)}
+    .bar{min-height:4.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem 1rem;padding-block:.55rem}
+    .wordmark{display:inline-flex;align-items:center;gap:.55rem;color:var(--ink);font-weight:750;text-decoration:none}
+    .bar>a:last-child{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem}
+    .skip{position:absolute;top:.75rem;left:.75rem;z-index:2;background:var(--light);padding:.5rem 1rem;transform:translateY(-180%)}
+    .skip:focus{transform:none}
+    .intro{padding-block:clamp(2.8rem,7vw,5.6rem) 2.1rem;display:grid;gap:1rem}
+    .eyebrow{color:var(--accent);font-size:.8rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .lead{font-size:clamp(1rem,2vw,1.2rem);max-width:58ch;color:var(--quiet)}
+    .cta{display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:.65rem 1.1rem;border-radius:999px;background:var(--green);color:#fff;font-weight:700;text-decoration:none;justify-self:start}
+    .shot{display:block;border:1px solid var(--line);border-radius:18px;width:100%;background:var(--light)}
+    figcaption{margin-top:.55rem;font-size:.875rem;color:var(--quiet)}
+    .section{padding-block:clamp(2.5rem,7vw,5rem)}
+    .section h2{margin-bottom:1.1rem}
+    .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:1.4rem 0 0;border-top:1px solid var(--line)}
+    .steps li{padding:1.15rem 1.2rem 0 0}
+    .steps li+li{border-left:1px solid var(--line);padding-left:1.2rem}
+    .steps li p,.details p{margin-top:.45rem;color:var(--quiet)}
+    .num{display:block;color:var(--accent);font-weight:750;margin-bottom:.45rem;font-variant-numeric:tabular-nums}
+    .order{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,340px);gap:clamp(1.5rem,6vw,5rem);align-items:center;border-top:1px solid var(--line)}
+    .details{display:grid;gap:1.15rem;margin-top:1.4rem}
+    .phone{width:min(100%,320px);justify-self:center}
+    .limit{padding:1.1rem 1.25rem;border:1px solid var(--line);border-radius:14px;background:var(--light);margin-top:1.3rem}
+    .limit p{margin-top:.35rem;color:var(--quiet)}
+    footer{border-top:1px solid var(--line);padding-block:1.35rem;color:var(--quiet)}
+    .foot{display:flex;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap}
+    @media(max-width:650px){.steps,.order{grid-template-columns:minmax(0,1fr)}.steps li,.steps li+li{padding:1rem 0;border-left:0;border-bottom:1px solid var(--line)}}
+    @media(max-width:420px){.wrap{width:calc(100% - 2rem)}.wordmark img{width:28px;height:28px}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="line">
+    <div class="wrap bar">
+      <a href="./" class="wordmark"><img src="assets/logo.svg" width="33" height="33" alt="">Фруктовая лавка</a>
+      <a href="./#catalog">Открыть каталог</a>
+    </div>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="intro" aria-labelledby="case-title">
+      <p class="eyebrow">Кейс интернет-магазина · ssrjkk</p>
+      <h1 id="case-title">От прилавка до заявки</h1>
+      <p class="lead">Как устроить магазин весовых товаров: покупатель видит цену за нужную единицу, собирает корзину и знает, что произойдёт после оформления.</p>
+      <a class="cta" href="./#catalog">Попробовать витрину <span aria-hidden="true">&nbsp;↗</span></a>
+    </section>
+    <figure>
+      <img class="shot" src="assets/case/catalog.webp" width="1135" height="450" alt="Ряд товаров: яблоки, груши, бананы и апельсины с ценой и кнопкой добавления в корзину">
+      <figcaption>Каталог на широком экране. В карточке сразу видно фото, цену за единицу и как добавить товар.</figcaption>
+    </figure>
+    <section class="section" aria-labelledby="path">
+      <h2 id="path">Путь покупателя</h2>
+      <ol class="steps">
+        <li><span class="num" aria-hidden="true">01</span><h3>Найти нужное</h3><p>Поиск по 25 позициям, товарные ряды и фильтр по сезонности. 2D-сетка работает по умолчанию, 3D можно включить отдельно.</p></li>
+        <li><span class="num" aria-hidden="true">02</span><h3>Понять, за что платишь</h3><p>Цена за кг, штуку или 100 г видна до добавления. Подробнее о продукте можно узнать, не покидая каталог.</p></li>
+        <li><span class="num" aria-hidden="true">03</span><h3>Проверить перед отправкой</h3><p>Корзина показывает стоимость товаров и доставки отдельно. Покупатель видит черновик и сам решает, отправлять ли его.</p></li>
+      </ol>
+    </section>
+    <section class="section order" aria-labelledby="order-title">
+      <div>
+        <p class="eyebrow">Оформление на телефоне</p>
+        <h2 id="order-title">Корзина не обещает лишнего</h2>
+        <div class="details">
+          <div><h3>Доставка и самовывоз сравнимы сразу</h3><p>После выбора способа получения предварительная сумма пересчитывается. Цена доставки не прячется за кнопкой оформления.</p></div>
+          <div><h3>Заявку можно скопировать</h3><p>Если Telegram не открылся или черновик слишком длинный для ссылки, можно скопировать состав заказа и отправить его вручную.</p></div>
+          <div><h3>Витрина не собирает телефон и адрес</h3><p>На сайте не нужно создавать аккаунт. Корзина хранится в браузере, а детали получения покупатель обсуждает с продавцом.</p></div>
+        </div>
+        <div class="limit">
+          <h3>Что не входит в этот кейс</h3>
+          <p>На сайте нет онлайн-оплаты и подтверждённых остатков. Наличие и итоговую сумму продавец подтверждает в Telegram. Предпросмотр заявки не означает, что заказ отправлен.</p>
+        </div>
+      </div>
+      <figure class="phone">
+        <img class="shot" src="assets/case/cart.webp" width="390" height="844" loading="lazy" alt="Корзина на телефоне: способ получения, стоимость доставки, итог и кнопка открытия заявки в Telegram">
+        <figcaption>Пример корзины с выбранной доставкой. Заявка со скриншота не отправлялась.</figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer><div class="wrap foot"><span>Дизайн и разработка · ssrjkk</span><a href="./#catalog">Вернуться к витрине</a></div></footer>
+</body>
+</html>

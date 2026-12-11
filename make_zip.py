@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Собрать fruktovy-dvorets-release.zip рядом с файлами релиза.
 
-По умолчанию кладёт 10 текстовых файлов витрины. Флаг --with-assets добавляет
+По умолчанию кладёт текстовые файлы витрины. Флаг --with-assets добавляет
 фото, шрифты, иконки и превью — полный офлайн-комплект.
 
     python make_zip.py
@@ -24,6 +24,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 TEXT_FILES = (
     "index.html",
+    "case.html",
     "robots.txt",
     "sitemap.xml",
     "manifest.webmanifest",
@@ -35,7 +36,7 @@ TEXT_FILES = (
     "make_zip.py",
 )
 
-ASSET_DIRS = ("assets/img", "assets/img/catalog", "assets/fonts")
+ASSET_DIRS = ("assets/img", "assets/img/catalog", "assets/fonts", "assets/case")
 ASSET_FILES = (
     "assets/fonts.css",
     "assets/logo.svg",

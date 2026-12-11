@@ -89,6 +89,20 @@ const fontStylesheet = PAGE.match(/href="assets\/fonts\.css\?v=([^"]+)"/)?.[1];
 ok(Boolean(fontStylesheet) && PAGE404.includes(`assets/fonts.css?v=${fontStylesheet}"`),
   'обе страницы загружают одну версию стилей шрифтов, не переиспользуя старый URL');
 
+/* Public case study must remain linked and render from the same Pages bundle. */
+const CASE = readFileSync(`${ROOT}/case.html`, 'utf8');
+ok(PAGE.includes('href="case.html"') && SITEMAP.includes(`<loc>${ORIGIN}/case.html</loc>`) &&
+  CASE.includes(`href="${ORIGIN}/case.html"`) && /href="\.\/#catalog"/.test(CASE),
+  'кейс связан с витриной в обе стороны и присутствует в sitemap');
+const caseShots = [...CASE.matchAll(/<img[^>]*src="(assets\/case\/[^"]+\.webp)"[^>]*alt="([^"]+)"/g)];
+ok(caseShots.length === 2 && caseShots.every(([, p]) => {
+  if (!existsSync(`${ROOT}/${p}`)) return false;
+  const file = readFileSync(`${ROOT}/${p}`);
+  return file.length < 125_000 && file.toString('ascii', 8, 12) === 'WEBP';
+}), 'скриншоты кейса локальные, с описаниями и до 125 КБ каждый');
+ok(!/<script\b/i.test(CASE) && CASE.includes('На сайте нет онлайн-оплаты'),
+  'кейс работает без скриптов и честно описывает оплату');
+
 /* ---------- 4. каталог: 25 позиций и целостность данных ---------- */
 const productBlock = PAGE.slice(PAGE.indexOf('const PRODUCTS = ['), PAGE.indexOf('];', PAGE.indexOf('const PRODUCTS = [')));
 const ids = [...productBlock.matchAll(/\{ id: '([^']+)'/g)].map((m) => m[1]);

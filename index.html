@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-DzsaoKRykovaFaPwY9DPbh2pqy8jyNnpUV2wcy+gJmg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-IVYOp94aq4B91oOmRx/lrUQUhDKhQcVTf1iAiI2l4Q8='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -1979,6 +1979,9 @@
       background: var(--bg);
       border: 1px solid var(--border);
     }
+    .cart-item-name { font-size: 14.5px; font-weight: 750; overflow-wrap: anywhere; }
+    .cart-item-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 12px; color: var(--ink-muted); }
+    .cart-item-summary strong { white-space: nowrap; color: var(--ink); font-size: 13px; }
     .cart-item img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
     .cart-foot {
       padding: 14px 20px 18px;
@@ -2839,6 +2842,7 @@
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
         <span style="color:var(--chalk-muted);">© 2026 Фруктовая лавка</span>
         <span class="footer-credit" style="color:var(--chalk-muted);">Сделано ssrjkk</span>
+        <a href="case.html" style="text-decoration:underline;text-underline-offset:.2em;">Как устроен магазин</a>
       </div>
     </div>
   </footer>
@@ -3781,8 +3785,8 @@
             <div class="cart-item">
               <img src="${productPhotoSrc(p.id)}" alt="${p.name}" width="52" height="52" data-fallback-color="${p.color}" data-fallback-label="${p.name}">
               <div style="flex:1;min-width:0;">
-                <div style="font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
-                <div style="font-size:12px;color:var(--ink-muted);" class="tnum">${formatQuantity(p, qty)} · ${formatRub(p.price)} за ${p.unit} · <strong>${formatRub(p.price * qty)}</strong></div>
+                <div class="cart-item-name">${p.name}</div>
+                <div class="cart-item-summary tnum"><span>${formatQuantity(p, qty)}</span> <strong>${formatRub(p.price * qty)}</strong></div>
               </div>
               <div class="qty-stepper" style="width:116px;height:36px;flex-shrink:0;">
                 <button type="button" data-dec="${p.id}" aria-label="Уменьшить количество: ${p.name}" style="height:36px;">−</button>
