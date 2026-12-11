@@ -269,6 +269,9 @@ const releaseScript = readFileSync(`${ROOT}/make_zip.py`, 'utf8');
 const releaseList = (releaseScript.match(/TEXT_FILES = \(([\s\S]*?)\)/) || [])[1] || '';
 const releaseFiles = [...releaseList.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 ok(!/downloadZipBtn|zip-export-btn|downloadProjectZip/.test(PAGE), 'скачивание служебного архива не выставлено на витрине');
+const footer = PAGE.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0] ?? '';
+ok((footer.match(/>Сделано ssrjkk</g) || []).length === 1,
+  'подпись SSRJKK один раз в подвале витрины');
 ok(!/chkCardNum|chkCardCvc|confirmPayBtn|checkoutDialog/.test(PAGE), 'витрина не имитирует оплату и не собирает данные карты');
 ok(/id="sendTgOrderBtn"/.test(PAGE) && /encodeURIComponent\(buildOrderText\(\)\)/.test(PAGE), 'покупатель открывает черновик заявки в Telegram');
 ok(!/msg-(?:max|wa|vk)/.test(PAGE), 'нет подмены других мессенджеров ссылкой на Telegram');
