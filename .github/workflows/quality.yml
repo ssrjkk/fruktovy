@@ -1,0 +1,28 @@
+name: Storefront checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: storefront-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check storefront and local assets
+        run: node scripts/gate.mjs
+      - name: Validate release archive
+        run: |
+          set -euo pipefail
+          python make_zip.py --with-assets -o "$RUNNER_TEMP/fruktovy.zip"
+          python -m zipfile -t "$RUNNER_TEMP/fruktovy.zip"
