@@ -81,6 +81,14 @@ const usedFamilies = [...new Set([...PAGE.matchAll(/font-family:\s*([^;{}]+)/g)]
 const unknownFamilies = usedFamilies.filter((f) => !families.includes(f) && !['serif', 'sans-serif', 'system-ui'].some((g) => f.toLowerCase().includes(g)));
 ok(unknownFamilies.length === 0, 'все используемые семьи подключены', unknownFamilies.join(',') || usedFamilies.join(', '));
 
+ok(/\.hero-title\s*\{[^}]*font-family:\s*'Lora'/.test(PAGE) &&
+  /\bbody\s*\{[^}]*font-family:\s*'Golos Text'/.test(PAGE) &&
+  families.includes('Lora') && !/Cormorant Garamond|Manrope/.test(PAGE + PAGE404 + FONTSCSS),
+  'новая типографика подключена в HTML витрины и страницы ошибки');
+const fontStylesheet = PAGE.match(/href="assets\/fonts\.css\?v=([^"]+)"/)?.[1];
+ok(Boolean(fontStylesheet) && PAGE404.includes(`assets/fonts.css?v=${fontStylesheet}"`),
+  'обе страницы загружают одну версию стилей шрифтов, не переиспользуя старый URL');
+
 /* ---------- 4. каталог: 25 позиций и целостность данных ---------- */
 const productBlock = PAGE.slice(PAGE.indexOf('const PRODUCTS = ['), PAGE.indexOf('];', PAGE.indexOf('const PRODUCTS = [')));
 const ids = [...productBlock.matchAll(/\{ id: '([^']+)'/g)].map((m) => m[1]);

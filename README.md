@@ -56,7 +56,7 @@
 index.html              витрина: разметка, стили, скрипты, данные 25 позиций
 404.html                заглушка Pages, самодостаточная, со своим CSP
 assets/img/*.jpg        25 кадров x 7 размеров, кадрирование заранее готово
-assets/fonts/*.woff2    Golos Text и Cormorant Garamond, локальная кириллица и латиница
+assets/fonts/*.woff2    Golos Text для каталога и заказа, Lora для названия и первого экрана
 assets/fonts.css        подключение шрифтов с font-display: swap
 assets/logo.svg         фавикон и иконка манифеста
 assets/qr.svg           QR на эту страницу, блок «Как найти»
