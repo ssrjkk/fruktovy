@@ -50,3 +50,23 @@ PROOF_ID — идентификатор уже существующего пла
    идемпотентности. Используйте кабинет тестового магазина для сверки.
 
 Проверки без сети и аккаунта: node --test checkout-preview/*.test.mjs.
+
+### Проверка подключения на Windows
+
+Подготовьте тестовый shopId и ID контрольного платежа. В PowerShell из корня репозитория:
+
+    $env:YOOKASSA_TEST_SHOP_ID = Read-Host "ID тестового магазина"
+    $env:YOOKASSA_TEST_PROOF_ID = Read-Host "ID контрольного тестового платежа"
+    $secure = Read-Host "Ключ тестового магазина" -AsSecureString
+    $env:YOOKASSA_TEST_SECRET = [System.Net.NetworkCredential]::new("", $secure).Password
+    try {
+        node checkout-preview/verify-test-shop.mjs
+        if ($LASTEXITCODE -eq 0) { node checkout-preview/server.mjs }
+    } finally {
+        Remove-Item Env:\YOOKASSA_TEST_SECRET -ErrorAction SilentlyContinue
+        $secure.Dispose()
+    }
+
+Первый скрипт проверяет тестовый статус через GET и не создаёт платежей.
+Сервер стартует только после успешной проверки. Открывайте его только локально;
+не отправляйте никому ключ, строку окружения или вывод отладки.

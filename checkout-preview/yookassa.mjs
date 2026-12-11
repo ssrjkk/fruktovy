@@ -56,6 +56,7 @@ export function createYooKassaTest({ shopId, secret, proofPaymentId, port, reque
   throw new Error(VERIFIED_ERROR);
  }
  return {
+  verifyShop,
   async start(order){
    if(!Number.isSafeInteger(order.quote.total) || order.quote.total<1) throw new Error('Нулевая сумма не требует платежа.');
    await verifyShop();

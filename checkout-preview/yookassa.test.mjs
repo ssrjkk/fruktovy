@@ -24,6 +24,15 @@ test('proof must be an existing payment marked test for the configured shop; no 
  }
 });
 
+test('operator preflight is read-only and validates the known payment',async()=>{
+ const calls=[];
+ const provider=createYooKassaTest({...config,request:async(url,opts)=>{
+  calls.push([url,opts.method]);return ok(proof());
+ }});
+ await provider.verifyShop();
+ assert.deepEqual(calls,[['https://api.yookassa.ru/v3/payments/'+proofPaymentId,'GET']]);
+});
+
 test('YooKassa receives its documented server request, idempotency and fixed local return',async()=>{
  const calls=[];
  const provider=createYooKassaTest({...config,request:async(url,opts)=>{
