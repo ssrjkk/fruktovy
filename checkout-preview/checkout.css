@@ -1,0 +1,18 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f7f2e9;color:#211d17;font:16px/1.55 'Golos Text',system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:28px 18px 56px}
+h1{font-size:clamp(32px,7vw,52px);line-height:1.06;margin:.5em 0}
+h2{font-size:23px;margin:0 0 12px}
+a{color:#185442;text-underline-offset:4px}
+.badge{display:table;background:#eee0ca;color:#382818;border-radius:9px;padding:5px 11px}
+section{background:#fffdf9;border:1px solid #c5b69e;border-radius:18px;padding:20px;margin:22px 0}
+label{display:block;margin:10px 0 4px}
+input,select,button{font:inherit;min-height:44px;border:1px solid #7e6b55;border-radius:9px;padding:8px 12px}
+input,select{width:100%;background:#fff;color:#211d17}
+button{background:#214d3d;color:white;cursor:pointer;margin:10px 5px 10px 0}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #98351d;outline-offset:3px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#feedback{color:#6b2917;font-weight:600}
+#number{overflow-wrap:anywhere}
