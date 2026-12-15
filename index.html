@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-2wOCn8+o34x/SlzYtpq71nGmNSbtcsjjrHTk//fghT4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-9tjQZvvL8nAmfD9tTw0SKMH3QizgMZvD9L7mZvZCYw4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -2448,6 +2448,27 @@
       @page { margin: 14mm; }
     }
 
+      /* Isolated portfolio checkout; never submits a real order. */
+    #demoShopDialog { width:min(600px, calc(100% - 24px)); max-height:calc(100dvh - 24px); border-radius:20px; background:var(--surface); }
+    .demo-shop-inner { display:grid; gap:14px; padding:clamp(16px,4vw,30px); }
+    .demo-shop-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+    .demo-shop-head h2 { margin:3px 0 0; font-size:clamp(25px,5vw,36px); line-height:1.06; }
+    .demo-shop-kicker { color:var(--ink-muted); font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+    .demo-shop-note { margin:0; color:var(--ink-muted); font-size:14px; line-height:1.5; }
+    .demo-shop-nav,.demo-shop-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .demo-shop-nav .btn,.demo-shop-actions .btn { min-height:44px; height:auto; white-space:normal; text-align:center; line-height:1.25; padding-block:9px; }
+    .demo-shop-title { margin:0 0 8px; font-size:20px; }
+    .demo-shop-card { border:1px solid var(--border-strong); border-radius:14px; padding:12px; margin:0 0 10px; overflow-wrap:anywhere; }
+    .demo-shop-card p { margin:4px 0; }
+    .demo-shop-items { list-style:none; padding:0; margin:4px 0 8px; }
+    .demo-shop-items li,.demo-shop-total { display:flex; justify-content:space-between; gap:12px; padding:5px 0; }
+    .demo-shop-items li strong,.demo-shop-total strong { white-space:nowrap; }
+    .demo-shop-total { border-top:1px solid var(--border-strong); margin-top:8px; }
+    .demo-shop-delivery { display:grid; gap:8px; margin:12px 0; border:0; padding:0; }
+    .demo-shop-delivery label { min-height:44px; display:flex; gap:9px; align-items:center; padding:4px 10px; border:1px solid var(--border-strong); border-radius:10px; }
+    .demo-shop-delivery input { appearance:auto; accent-color:var(--brand); }
+    #demoFeedback:not(:empty) { padding:8px 10px; border-left:3px solid var(--brand); }
+    #demoShopDialog [aria-pressed="true"] { background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
   </style>
 </head>
 <body>
@@ -2549,6 +2570,7 @@
           <div class="hero-ctas">
             <a href="#catalog" class="btn btn-primary">Смотреть каталог</a>
             <a href="#visit" class="btn btn-outline">Доставка и оплата</a>
+            <button type="button" id="openShopDemoBtn" class="btn btn-outline">Пройти демо-покупку</button>
           </div>
 
           <div class="hero-facts">
@@ -2737,6 +2759,7 @@
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1.5px dashed var(--border-strong);">
               <span id="builderMeta" class="tnum" style="font-size:13px;color:var(--ink-muted);font-weight:700;">5 позиций · ~3,4 кг</span>
               <button type="button" id="addBuilderBtn" class="btn btn-primary">Весь ящик в пакет</button>
+              <button type="button" id="demoCrateBtn" class="btn btn-outline">Пройти демо с этим ящиком</button>
             </div>
           </div>
         </div>
@@ -2974,6 +2997,7 @@
           <div class="cart-order-actions">
             <a id="sendTgOrderBtn" class="btn btn-primary" target="_blank" rel="noopener noreferrer" aria-describedby="cartOrderNote" aria-disabled="true">Открыть черновик в Telegram</a>
             <button type="button" id="copyOrderTextBtn" class="btn btn-outline">Скопировать заявку</button>
+            <button type="button" id="demoCartBtn" class="btn btn-outline">Проверить корзину в демо</button>
           </div>
           <p id="cartOrderStatus" class="cart-order-status" role="status"></p>
           <details id="manualOrderDetails" class="cart-manual">
@@ -2992,6 +3016,25 @@
   </dialog>
 
   <!-- Order History Modal -->
+  <dialog id="demoShopDialog" aria-labelledby="demoShopTitle" aria-describedby="demoShopNote">
+    <div class="demo-shop-inner">
+      <div class="demo-shop-head">
+        <div>
+          <span class="demo-shop-kicker">Fruktovy · демо магазина</span>
+          <h2 id="demoShopTitle" class="ui-heading">От ящика до выдачи</h2>
+        </div>
+        <button type="button" id="closeShopDemoBtn" class="btn btn-outline" aria-label="Закрыть демо" autofocus>Закрыть</button>
+      </div>
+      <p id="demoShopNote" class="demo-shop-note">Это тестовая покупка. Заказы видны только в этом браузере, данные и деньги не отправляются.</p>
+      <div class="demo-shop-nav" role="group" aria-label="Роль в демо">
+        <button type="button" id="demoBuyerBtn" class="btn btn-outline" aria-pressed="true">Покупатель</button>
+        <button type="button" id="demoSellerBtn" class="btn btn-outline" aria-pressed="false">Панель продавца</button>
+      </div>
+      <section id="demoShopPanel" aria-label="Шаг демо"></section>
+      <p id="demoFeedback" class="demo-shop-note" role="status"></p>
+    </div>
+  </dialog>
+
   <dialog id="ordersDialog" aria-labelledby="ordersHeading">
     <div class="modal-scroll-shell">
       <div class="modal-head">
@@ -3318,8 +3361,8 @@
       /* ----------------------------------------------------------------------
          3. CART LOGIC, BAYMARD INLINE STEPPER, FLY-TO-BAG & URL SHARING
          ---------------------------------------------------------------------- */
-      function cartStats() {
-        const entries = Object.entries(state.cart).filter(([id, q]) => byId(id) && Number.isInteger(q) && q > 0 && q <= 30);
+      function cartStats(cart = state.cart, delivery = state.delivery, promoCode = state.promoCode) {
+        const entries = Object.entries(cart).filter(([id, q]) => byId(id) && Number.isInteger(q) && q > 0 && q <= 30);
         const count = entries.length;
         let kg = 0;
         let subtotal = 0;
@@ -3331,12 +3374,12 @@
         });
 
         let discount = 0;
-        const promo = state.promoCode ? PROMOS[state.promoCode] : null;
+        const promo = promoCode ? PROMOS[promoCode] : null;
         if (promo && subtotal > 0) {
           discount = promo.type === 'percent' ? Math.round(subtotal * promo.value / 100) : Math.min(subtotal, promo.value);
         }
         const afterDiscount = Math.max(0, subtotal - discount);
-        const deliveryFee = (state.delivery === 'courier' && count > 0 && afterDiscount < FREE_DELIVERY_FROM) ? COURIER_FEE : 0;
+        const deliveryFee = (delivery === 'courier' && count > 0 && afterDiscount < FREE_DELIVERY_FROM) ? COURIER_FEE : 0;
         const total = afterDiscount + deliveryFee;
 
         return { entries, count, kg, subtotal, discount, deliveryFee, total };
@@ -3906,6 +3949,210 @@
         refocusQuantity();
       }
 
+      /* Demo and real checkout share only the read-only price calculation. */
+      const demoDialog = document.getElementById('demoShopDialog');
+      const demoPanel = document.getElementById('demoShopPanel');
+      const demoFeedback = document.getElementById('demoFeedback');
+      const demoStoreKey = 'fd.demoCheckout.v1';
+      const demoStages = ['Новый', 'Собирается', 'Готов к выдаче', 'Выполнен'];
+      let demoOrders = [];
+      let demoCart = {};
+      let demoDelivery = 'pickup';
+      let demoPromo = '';
+      let demoSource = 'Тестовый ящик';
+      let demoRole = 'buyer';
+      let demoOrderId = '';
+      let demoStorageAvailable = true;
+
+      function readDemoOrders() {
+        try {
+          const list = JSON.parse(localStorage.getItem(demoStoreKey) || '[]');
+          demoOrders = Array.isArray(list) ? list.filter(o =>
+            o && typeof o.id === 'string' && /^DEMO-[0-9A-F]{8}$/.test(o.id)
+            && ['pickup', 'courier'].includes(o.delivery)
+            && [true, false].includes(o.paid)
+            && Number.isInteger(o.stage) && o.stage >= 0 && o.stage < demoStages.length
+            && Number.isFinite(o.total) && o.total >= 0 && Array.isArray(o.items)
+            && o.items.every(i => i && typeof i.name === 'string' && typeof i.quantity === 'string'
+              && Number.isFinite(i.sum) && i.sum >= 0)).slice(0, 15) : [];
+        } catch (err) {
+          // Keep the in-memory session usable when persistent storage is blocked.
+          if (err instanceof SyntaxError) demoOrders = [];
+          else demoStorageAvailable = false;
+        }
+      }
+
+      function persistDemoOrders() {
+        try {
+          localStorage.setItem(demoStoreKey, JSON.stringify(demoOrders));
+          demoStorageAvailable = true;
+        } catch (err) {
+          demoStorageAvailable = false;
+        }
+        if (!demoStorageAvailable) demoFeedback.textContent += ' Браузер не сохранил изменения: они останутся только до перезагрузки.';
+      }
+
+      function demoEl(tag, value, className) {
+        const el = document.createElement(tag);
+        if (value) el.textContent = value;
+        if (className) el.className = className;
+        return el;
+      }
+
+      function demoButton(label, action, primary = false) {
+        const button = demoEl('button', label, 'btn ' + (primary ? 'btn-primary' : 'btn-outline'));
+        button.type = 'button';
+        button.addEventListener('click', action);
+        return button;
+      }
+
+      function demoTitle(text) {
+        const h = demoEl('h3', text, 'demo-shop-title');
+        h.tabIndex = -1;
+        return h;
+      }
+
+      function demoItems(items) {
+        const list = demoEl('ul', '', 'demo-shop-items');
+        items.forEach(({ name, quantity, sum }) => {
+          const li = demoEl('li');
+          li.append(demoEl('span', name + ' · ' + quantity), demoEl('strong', formatRub(sum)));
+          list.append(li);
+        });
+        return list;
+      }
+
+      function startDemo(source, fresh = false) {
+        readDemoOrders();
+        const fromCart = source === 'cart';
+        demoCart = fromCart ? { ...state.cart } : Object.fromEntries(planCrateAdd({}, state.crateItems).updates);
+        demoDelivery = fromCart ? state.delivery : 'pickup';
+        demoPromo = fromCart ? state.promoCode : '';
+        demoSource = fromCart ? 'Копия вашей корзины' : 'Тестовый ящик: ' + document.getElementById('builderTitle').textContent;
+        demoOrderId = !fresh && source === 'home' ? demoOrders[0]?.id || '' : '';
+        switchDemo('buyer', false);
+        if (!demoDialog.open) demoDialog.showModal();
+      }
+
+      function switchDemo(role, focus = true) {
+        demoRole = role;
+        demoFeedback.textContent = '';
+        document.getElementById('demoBuyerBtn').setAttribute('aria-pressed', String(role === 'buyer'));
+        document.getElementById('demoSellerBtn').setAttribute('aria-pressed', String(role === 'seller'));
+        renderDemo(focus);
+      }
+
+      function renderDemo(focus = false) {
+        demoPanel.replaceChildren();
+        const current = demoOrders.find(o => o.id === demoOrderId);
+        const actions = () => demoEl('div', '', 'demo-shop-actions');
+        if (demoRole === 'seller') {
+          demoPanel.append(demoTitle('Входящие тестовые заказы'));
+          if (!demoOrders.length) demoPanel.append(demoEl('p', 'Пока пусто. Оформите тестовый заказ как покупатель.', 'demo-shop-note'));
+          for (const order of demoOrders) {
+            const card = demoEl('article', '', 'demo-shop-card');
+            const label = demoEl('strong', order.id + ' · ' + formatRub(order.total));
+            card.append(label, demoEl('p', demoStages[order.stage] + ' · ' + (order.paid ? 'Тестовая оплата прошла' : 'Ожидает тестовой оплаты')),
+              demoEl('p', order.delivery === 'courier' ? 'Курьер' : 'Самовывоз'));
+            const details = demoEl('details');
+            details.append(demoEl('summary', 'Состав заказа'), demoItems(order.items));
+            card.append(details);
+            if (order.paid && order.stage + 1 < demoStages.length) {
+              const footer = actions();
+              const next = demoStages[order.stage + 1];
+              footer.append(demoButton('Сменить статус: ' + next, () => {
+                order.stage++;
+                demoFeedback.textContent = order.id + ': ' + next + '.';
+                persistDemoOrders();
+                renderDemo(true);
+              }, true));
+              card.append(footer);
+            }
+            demoPanel.append(card);
+          }
+        } else if (current) {
+          demoPanel.append(demoTitle('Тестовый заказ ' + current.id));
+          const card = demoEl('div', '', 'demo-shop-card');
+          card.append(demoEl('p', 'Статус: ' + demoStages[current.stage]), demoEl('p',
+            (current.delivery === 'courier' ? 'Курьер' : 'Самовывоз') + ' · ' + formatRub(current.total)),
+            demoEl('p', current.paid ? 'Тестовая оплата прошла. Списаний не было.' : 'Заказ создан. Попробуйте оплату без карты.'));
+          demoPanel.append(card);
+          const footer = actions();
+          if (current.paid) {
+            footer.append(demoButton('Открыть панель продавца', () => switchDemo('seller'), true));
+          } else {
+            footer.append(demoButton('Подтвердить тестовую оплату', () => {
+              current.paid = true;
+              demoFeedback.textContent = 'Тестовая оплата прошла. Списаний не было.';
+              persistDemoOrders();
+              renderDemo(true);
+            }, true), demoButton('Проверить отказ оплаты', () => {
+              demoFeedback.textContent = 'Симуляция отказа: оплата не прошла. Заказ сохранён, можно повторить.';
+            }));
+          }
+          footer.append(demoButton('Новый тестовый заказ', () => { demoOrderId = ''; switchDemo('buyer'); }));
+          demoPanel.append(footer);
+        } else {
+          demoPanel.append(demoTitle('1. Проверьте состав и доставку'));
+          const { entries, subtotal, discount, deliveryFee, total } = cartStats(demoCart, demoDelivery, demoPromo);
+          const items = entries.map(([id, q]) => {
+            const p = byId(id);
+            return { name: p.name, quantity: formatQuantity(p, q), sum: p.price * q };
+          });
+          if (!items.length) {
+            demoPanel.append(demoEl('p', 'Добавьте товары или соберите ящик на прилавке.', 'demo-shop-note'));
+          } else {
+            const card = demoEl('div', '', 'demo-shop-card');
+            card.append(demoEl('strong', demoSource), demoItems(items));
+            const field = demoEl('fieldset', '', 'demo-shop-delivery');
+            field.append(demoEl('legend', 'Как получить заказ'));
+            for (const [method, caption] of [['pickup', 'Самовывоз · 0 ₽'],
+              ['courier', 'Курьер · ' + formatRub(subtotal - discount < FREE_DELIVERY_FROM ? COURIER_FEE : 0)]]) {
+              const input = demoEl('input');
+              input.type = 'radio';
+              input.name = 'demo-delivery';
+              input.value = method;
+              input.checked = demoDelivery === method;
+              input.addEventListener('change', () => {
+                demoDelivery = method;
+                renderDemo();
+                demoPanel.querySelector('input:checked')?.focus();
+              });
+              const label = demoEl('label');
+              label.append(input, demoEl('span', caption));
+              field.append(label);
+            }
+            card.append(field);
+            if (discount) card.append(demoEl('p', 'Скидка: ' + formatRub(discount)));
+            const summary = demoEl('div', '', 'demo-shop-total');
+            summary.setAttribute('aria-live', 'polite');
+            summary.append(demoEl('span', 'Итого' + (deliveryFee ? ' с доставкой' : '')), demoEl('strong', formatRub(total)));
+            card.append(summary);
+            demoPanel.append(card);
+            const footer = actions();
+            footer.append(demoButton('Оформить тестовый заказ', () => {
+              if (demoOrderId) return;
+              let id;
+              do {
+                const bytes = crypto.getRandomValues(new Uint32Array(1));
+                id = 'DEMO-' + bytes[0].toString(16).padStart(8, '0').toUpperCase();
+              } while (demoOrders.some(order => order.id === id));
+              demoOrderId = id;
+              demoOrders = [{ id, items, total, delivery: demoDelivery, paid: false, stage: 0 }, ...demoOrders].slice(0, 15);
+              demoFeedback.textContent = 'Создан тестовый заказ ' + id + '.';
+              persistDemoOrders();
+              renderDemo(true);
+            }, true));
+            const customize = demoEl('a', 'Настроить 3D-ящик', 'btn btn-outline');
+            customize.href = '#builder';
+            customize.addEventListener('click', () => demoDialog.close());
+            footer.append(customize);
+            demoPanel.append(footer);
+          }
+        }
+        if (focus) demoPanel.querySelector('h3')?.focus();
+      }
+
       function buildOrderText() {
         const { entries, kg, subtotal, discount, deliveryFee, total } = cartStats();
         const lines = entries.map(([id, q], i) => {
@@ -4468,6 +4715,20 @@
           renderCartDrawer();
           if (!cartDialog.open) cartDialog.showModal();
         });
+        document.getElementById('closeShopDemoBtn').addEventListener('click', () => demoDialog.close());
+        document.getElementById('openShopDemoBtn').addEventListener('click', () => startDemo('home'));
+        document.getElementById('demoCrateBtn').addEventListener('click', () => startDemo('crate', true));
+        document.getElementById('demoCartBtn').addEventListener('click', () => {
+          cartDialog.close();
+          startDemo('cart', true);
+        });
+        document.getElementById('demoBuyerBtn').addEventListener('click', () => switchDemo('buyer'));
+        document.getElementById('demoSellerBtn').addEventListener('click', () => switchDemo('seller'));
+        const openLinkedDemo = () => {
+          if (location.hash === '#demo-order' && !demoDialog.open) startDemo('home');
+        };
+        window.addEventListener('hashchange', openLinkedDemo);
+        openLinkedDemo();
         document.getElementById('closeCartBtn').addEventListener('click', () => cartDialog.close());
         cartDialog.addEventListener('click', e => { if (e.target === cartDialog) cartDialog.close(); });
         document.getElementById('shareCartBtn').addEventListener('click', copyCartShareLink);
