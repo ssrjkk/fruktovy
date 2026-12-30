@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-TagKvJVEi1NDEcBYo/nMjvI9wJdsxcyzw+wU/wDevBM='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-qBYapIMtMgmp9BtGL9Fn0tj5wGsawDRB4Wy3ok6EoPo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -3489,13 +3489,13 @@
       }
 
       function setCartQty(id, nextQty, sourceEl) {
-        if (!byId(id) || !ensureCartRevision()) return;
+        if (!byId(id) || !ensureCartRevision()) return false;
         const prev = state.cart[id] || 0;
         const clamped = Math.max(0, Math.min(30, Math.trunc(Number(nextQty) || 0)));
         if (clamped === 0) delete state.cart[id];
         else state.cart[id] = clamped;
 
-        if (!persistCart()) return;
+        if (!persistCart()) return false;
         syncBagBadges();
 
         document.querySelectorAll(`[data-action-slot="${id}"]`).forEach(slot => {
@@ -3521,6 +3521,7 @@
 
         if (clamped > prev && sourceEl) flyToBag(sourceEl);
         if (document.getElementById('cartDialog').open) renderCartDrawer();
+        return true;
       }
 
       // Blanking/editing a number field must not silently remove a cart item.
@@ -4668,10 +4669,18 @@
             const id = decBtn.dataset.dec;
             if (!byId(id)) return;
             const prev = state.cart[id] || 0;
-            setCartQty(id, prev - 1);
+            if (!setCartQty(id, prev - 1)) return;
             if (prev === 1) {
+              const removalEpoch = cartEpoch;
               const p = byId(id);
-              showToast(`Убрали «${p ? p.name : id}»`, () => setCartQty(id, 1));
+              showToast(`Убрали «${p ? p.name : id}»`, () => {
+                if (!ensureCartRevision()) return;
+                if (cartEpoch !== removalEpoch) {
+                  showToast('Корзина уже изменилась. Старое количество не восстановили.');
+                  return;
+                }
+                setCartQty(id, 1);
+              });
             }
             return;
           }

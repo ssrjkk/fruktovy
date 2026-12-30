@@ -89,6 +89,27 @@ async function localContext(browser) {
     if (await undo.count()) await undo.evaluate(button => button.click());
     try { assert.deepEqual(await read(buyer), { pear: 1 }, 'stale undo must not erase another tab’s cart'); }
     catch (error) { failures.push(error.message); }
+    // A row's undo belongs to a successful removal, not a newer edit.
+    await add(buyer, 'apple');
+    const decrementApple = buyer.locator('#catalogMount [data-dec="apple"]').first();
+    await decrementApple.click();
+    await buyer.locator('.toast-undo').last().click();
+    assert.equal((await read(buyer)).apple, 1, 'undo restores a removed item if untouched');
+    await decrementApple.click();
+    const oldItemUndo = buyer.locator('.toast-undo').last();
+    await add(buyer, 'apple');
+    await buyer.locator('#catalogMount [data-inc="apple"]').first().click();
+    if (await oldItemUndo.count()) await oldItemUndo.click();
+    try { assert.equal((await read(buyer)).apple, 2, 'stale row undo must not overwrite the new quantity'); }
+    catch (error) { failures.push(error.message); }
+    // The buyer still sees one pear. Its decrement must be rejected on refresh
+    // and must not offer an undo for a removal that never took place.
+    await other.evaluate(key => localStorage.setItem(key, JSON.stringify({ apple: 2, pear: 3 })), storageKey);
+    await buyer.locator('#catalogMount [data-dec="pear"]').first().click();
+    try {
+      assert.equal((await read(buyer)).pear, 3);
+      assert.equal(await buyer.locator('.toast-undo').count(), 0, 'a rejected removal does not offer undo');
+    } catch (error) { failures.push(error.message); }
     await undoContext.close();
   } finally { await browser.close(); }
   assert.deepEqual(failures, []);
