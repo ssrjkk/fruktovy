@@ -2470,6 +2470,10 @@
     #demoFeedback:not(:empty) { padding:8px 10px; border-left:3px solid var(--brand); }
     #demoShopDialog [aria-pressed="true"] { background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
   </style>
+  <noscript><style>
+    .header-actions,.mobile-themes,#mobileOrdersBtn{display:none}
+    @media(max-width:1023px){.site-header{position:static}.mobile-menu{display:block}}
+  </style></noscript>
 </head>
 <body>
   <a class="skip-catalog btn btn-brand" href="#catalog">Перейти к каталогу</a>
@@ -2555,6 +2559,7 @@
   </header>
 
   <main id="top">
+    <noscript><p id="noScriptNotice" class="container" style="padding-block:16px">Без JavaScript каталог, 3D-ящик и корзина недоступны. <a href="#visit" style="text-decoration:underline">Часы работы и контакты</a>.</p></noscript>
     <!-- Hero Section -->
     <section class="hero">
       <div class="container hero-grid">
