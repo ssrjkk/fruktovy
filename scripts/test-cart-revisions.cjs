@@ -17,7 +17,14 @@ async function localContext(browser) {
   try {
     const context = await localContext(browser);
     const first = await context.newPage(), second = await context.newPage();
-    await second.addInitScript(() => window.addEventListener('storage', event => event.stopImmediatePropagation(), true));
+    await second.addInitScript(() => {
+      window.addEventListener('storage', event => event.stopImmediatePropagation(), true);
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'fd.cart.v12' && window.failCartWrite) throw new DOMException('synthetic failure', 'QuotaExceededError');
+        return write.call(this, key, value);
+      };
+    });
     await first.goto(base, { waitUntil: 'domcontentloaded' });
     await second.goto(base, { waitUntil: 'domcontentloaded' });
     await add(first, 'apple');
@@ -27,6 +34,21 @@ async function localContext(browser) {
       if (!(await read(first)).pear) await add(second, 'pear'); // retry after a visible stale-cart warning
       assert.deepEqual(await read(first), { apple: 1, pear: 1 });
       await first.waitForFunction(() => document.getElementById('hdrBagCount').textContent === '2');
+      await second.evaluate(() => { window.failCartWrite = true; });
+      await add(second, 'banana');
+      assert.deepEqual(await read(first), { apple: 1, pear: 1 });
+      await second.locator('#openCartBtn').click();
+      await second.locator('#cartStorageNote').waitFor({ state: 'visible' });
+      await second.locator('#closeCartBtn').click();
+      await first.evaluate(key => localStorage.setItem(key, JSON.stringify({ apple: 2, pear: 1 })), storageKey);
+      await second.evaluate(() => { window.failCartWrite = false; });
+      await second.locator('#catalogMount [data-inc="pear"]').first().click();
+      assert.deepEqual(await read(first), { apple: 2, pear: 1 }, 'recovery cannot overwrite another tab from memory');
+      await add(second, 'banana');
+      assert.deepEqual(await read(first), { apple: 2, pear: 1, banana: 1 });
+      await second.locator('#openCartBtn').click();
+      await second.locator('#cartStorageNote').waitFor({ state: 'hidden' });
+      await second.locator('#closeCartBtn').click();
     } catch (error) { failures.push(error.message); }
     await context.close();
 
