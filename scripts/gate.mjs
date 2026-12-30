@@ -123,14 +123,20 @@ const badSeason = seasonSets.filter((s) => s.some((v, i) => v < 1 || v > 12 || (
 ok(badSeason.length === 0, 'месяцы сезона идут по возрастанию 1..12', `нарушений ${badSeason.length}`);
 
 /* Execute the actual pure storefront helpers with the same allowlisted IDs. */
-const basketHelpers = ['cleanCart', 'planCrateAdd', 'parseSharedCart'].map(name =>
+const basketHelpers = ['cleanCart', 'planCrateAdd', 'parseSharedCart', 'quantityFromInput'].map(name =>
   PAGE.match(new RegExp(`^      function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?^      \\}`, 'm'))?.[0] || '');
 const helpers = runInNewContext(`
   const PRODUCTS = ${JSON.stringify(ids.map(id => ({ id })))};
   const byId = id => PRODUCTS.find(p => p.id === id);
   ${basketHelpers.join('\n')}
-  ({ parseSharedCart, planCrateAdd });
+  ({ parseSharedCart, planCrateAdd, quantityFromInput });
 `);
+for (const bad of [NaN, 0, -1, 1.5, Infinity, 31]) {
+  ok(helpers.quantityFromInput(bad, 4) === 4,
+    'Ошибочный прямой ввод не удаляет и не меняет корзину', String(bad));
+}
+ok(helpers.quantityFromInput(30, 4) === 30 && helpers.quantityFromInput(1, 4) === 1,
+  'Прямой ввод принимает целое количество от 1 до 30');
 const share = '#cart=apple:1,pear:1';
 ok(JSON.stringify(helpers.parseSharedCart(share)) === '{"apple":1,"pear":1}' &&
   CASE.includes(`href="./${share}"`), 'пример в кейсе открывает корректную корзину по ссылке');

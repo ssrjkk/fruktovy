@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-9tjQZvvL8nAmfD9tTw0SKMH3QizgMZvD9L7mZvZCYw4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-aQVvjKQtMJKfqqLjc9XMCyX91WEogU5Zo58dyKkQqf4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -3440,11 +3440,26 @@
         syncBagBadges();
 
         document.querySelectorAll(`[data-action-slot="${id}"]`).forEach(slot => {
+          const focused = document.activeElement;
+          const active = slot.contains(focused)
+            ? ['data-inc', 'data-dec', 'data-qty-input'].find(key => focused.hasAttribute(key))
+              || (focused.hasAttribute('data-add') ? 'data-inc' : null)
+            : null;
           slot.innerHTML = renderCardActionHTML(id);
+          if (active) {
+            const replacement = slot.querySelector(clamped ? `[${active}]` : '[data-add]');
+            replacement?.focus({ preventScroll: true });
+          }
         });
 
         if (clamped > prev && sourceEl) flyToBag(sourceEl);
         if (document.getElementById('cartDialog').open) renderCartDrawer();
+      }
+
+      // Blanking/editing a number field must not silently remove a cart item.
+      // The minus button is the explicit removal action.
+      function quantityFromInput(value, current) {
+        return Number.isInteger(value) && value >= 1 && value <= 30 ? value : current;
       }
 
       function planCrateAdd(cart, items) {
@@ -4630,8 +4645,14 @@
           const inp = e.target.closest('[data-qty-input]');
           if (!inp) return;
           const id = inp.dataset.qtyInput;
-          const val = parseInt(inp.value, 10);
-          setCartQty(id, Number.isFinite(val) ? val : 0);
+          const current = state.cart[id] || 1;
+          const val = quantityFromInput(inp.valueAsNumber, current);
+          if (val !== inp.valueAsNumber) {
+            inp.value = String(val);
+            showToast('Введите целое количество от 1 до 30');
+            return;
+          }
+          setCartQty(id, val);
         });
 
         const searchInput = document.getElementById('searchInput');
