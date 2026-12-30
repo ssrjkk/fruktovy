@@ -72,6 +72,7 @@ const text = (root, name) => root.getByText(name, { exact: true });
       await demo.getByRole('radio', { name: /Курьер/ }).check();
       assert.match(await total.innerText(), /490/);
       await button(demo, 'Оформить тестовый заказ').click();
+      await visible(demo.locator('h3').filter({ hasText: /DEMO-[0-9A-F]{8}/ }));
       const id = (await demo.locator('h3').innerText()).match(/DEMO-[0-9A-F]{8}/)[0];
       await button(demo, 'Проверить отказ оплаты').click();
       await visible(demo.getByRole('status').filter({ hasText: 'оплата не прошла' }));

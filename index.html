@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-OTQS9LMVxivin1aib3pL4OG+J2OqSY4xrmGH29xFS1I='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-MT1+ZiY+d3F382uIXfdh/vT6NIPJbMD6olBqSXmu9h0='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -4015,6 +4015,22 @@
         if (!demoStorageAvailable) demoFeedback.textContent += ' Браузер не сохранил изменения: они останутся только до перезагрузки.';
       }
 
+      // Serialize read-modify-write when supported, and always refresh before
+      // mutating so stale buyer/seller tabs cannot overwrite demo history.
+      async function updateDemoOrders(update) {
+        const save = () => {
+          if (demoStorageAvailable) readDemoOrders();
+          if (update()) persistDemoOrders();
+        };
+        try {
+          if (navigator.locks?.request) await navigator.locks.request(demoStoreKey, save);
+          else save();
+        } catch (err) {
+          demoFeedback.textContent = 'Не удалось обновить тестовый заказ. Повторите попытку.';
+        }
+        renderDemo(true);
+      }
+
       function demoEl(tag, value, className) {
         const el = document.createElement(tag);
         if (value) el.textContent = value;
@@ -4046,7 +4062,7 @@
       }
 
       function startDemo(source, fresh = false) {
-        readDemoOrders();
+        if (demoStorageAvailable) readDemoOrders();
         const fromCart = source === 'cart';
         demoCart = fromCart ? { ...state.cart } : Object.fromEntries(planCrateAdd({}, state.crateItems).updates);
         demoDelivery = fromCart ? state.delivery : 'pickup';
@@ -4058,6 +4074,7 @@
       }
 
       function switchDemo(role, focus = true) {
+        if (demoStorageAvailable) readDemoOrders();
         demoRole = role;
         demoFeedback.textContent = '';
         document.getElementById('demoBuyerBtn').setAttribute('aria-pressed', String(role === 'buyer'));
@@ -4082,13 +4099,18 @@
             card.append(details);
             if (order.paid && order.stage + 1 < demoStages.length) {
               const footer = actions();
-              const next = demoStages[order.stage + 1];
-              footer.append(demoButton('Сменить статус: ' + next, () => {
-                order.stage++;
-                demoFeedback.textContent = order.id + ': ' + next + '.';
-                persistDemoOrders();
-                renderDemo(true);
-              }, true));
+              const expectedStage = order.stage;
+              const next = demoStages[expectedStage + 1];
+              footer.append(demoButton('Сменить статус: ' + next, () => updateDemoOrders(() => {
+                const latest = demoOrders.find(item => item.id === order.id);
+                if (!latest || !latest.paid || latest.stage !== expectedStage) {
+                  demoFeedback.textContent = 'Тестовый заказ изменился в другой вкладке. Статус обновлён.';
+                  return false;
+                }
+                latest.stage++;
+                demoFeedback.textContent = latest.id + ': ' + next + '.';
+                return true;
+              }), true));
               card.append(footer);
             }
             demoPanel.append(card);
@@ -4104,12 +4126,17 @@
           if (current.paid) {
             footer.append(demoButton('Открыть панель продавца', () => switchDemo('seller'), true));
           } else {
-            footer.append(demoButton('Подтвердить тестовую оплату', () => {
-              current.paid = true;
+            footer.append(demoButton('Подтвердить тестовую оплату', () => updateDemoOrders(() => {
+              const latest = demoOrders.find(item => item.id === current.id);
+              if (!latest) {
+                demoFeedback.textContent = 'Тестовый заказ больше не в истории.';
+                return false;
+              }
               demoFeedback.textContent = 'Тестовая оплата прошла. Списаний не было.';
-              persistDemoOrders();
-              renderDemo(true);
-            }, true), demoButton('Проверить отказ оплаты', () => {
+              if (latest.paid) return false;
+              latest.paid = true;
+              return true;
+            }), true), demoButton('Проверить отказ оплаты', () => {
               demoFeedback.textContent = 'Симуляция отказа: оплата не прошла. Заказ сохранён, можно повторить.';
             }));
           }
@@ -4153,8 +4180,8 @@
             card.append(summary);
             demoPanel.append(card);
             const footer = actions();
-            footer.append(demoButton('Оформить тестовый заказ', () => {
-              if (demoOrderId) return;
+            footer.append(demoButton('Оформить тестовый заказ', () => updateDemoOrders(() => {
+              if (demoOrderId) return false;
               let id;
               do {
                 const bytes = crypto.getRandomValues(new Uint32Array(1));
@@ -4163,9 +4190,8 @@
               demoOrderId = id;
               demoOrders = [{ id, items, total, delivery: demoDelivery, paid: false, stage: 0 }, ...demoOrders].slice(0, 15);
               demoFeedback.textContent = 'Создан тестовый заказ ' + id + '.';
-              persistDemoOrders();
-              renderDemo(true);
-            }, true));
+              return true;
+            }), true));
             const customize = demoEl('a', 'Настроить 3D-ящик', 'btn btn-outline');
             customize.href = '#builder';
             customize.addEventListener('click', () => demoDialog.close());
