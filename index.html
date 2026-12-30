@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-MT1+ZiY+d3F382uIXfdh/vT6NIPJbMD6olBqSXmu9h0='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-fyye4eG7FTFc1EfrJ4ryoxmrx7+1zCb0v6dSBsMEPxw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -3986,6 +3986,7 @@
       let demoRole = 'buyer';
       let demoOrderId = '';
       let demoStorageAvailable = true;
+      let demoWritePending = false;
 
       function readDemoOrders() {
         try {
@@ -4017,7 +4018,21 @@
 
       // Serialize read-modify-write when supported, and always refresh before
       // mutating so stale buyer/seller tabs cannot overwrite demo history.
+      function syncDemoPending() {
+        demoPanel.setAttribute('aria-busy', String(demoWritePending));
+        for (const id of ['demoBuyerBtn', 'demoSellerBtn']) {
+          document.getElementById(id).disabled = demoWritePending;
+        }
+        if (demoWritePending) {
+          demoPanel.querySelectorAll('button, input').forEach(control => { control.disabled = true; });
+        }
+      }
+
       async function updateDemoOrders(update) {
+        if (demoWritePending) return;
+        demoWritePending = true;
+        demoFeedback.textContent = 'Сохраняем тестовый заказ…';
+        syncDemoPending();
         const save = () => {
           if (demoStorageAvailable) readDemoOrders();
           if (update()) persistDemoOrders();
@@ -4027,8 +4042,10 @@
           else save();
         } catch (err) {
           demoFeedback.textContent = 'Не удалось обновить тестовый заказ. Повторите попытку.';
+        } finally {
+          demoWritePending = false;
+          renderDemo(demoDialog.open);
         }
-        renderDemo(true);
       }
 
       function demoEl(tag, value, className) {
@@ -4062,6 +4079,12 @@
       }
 
       function startDemo(source, fresh = false) {
+        // The submitted snapshot is still being saved; reopening should show
+        // that same view instead of replacing its cart and delivery selection.
+        if (demoWritePending) {
+          if (!demoDialog.open) demoDialog.showModal();
+          return;
+        }
         if (demoStorageAvailable) readDemoOrders();
         const fromCart = source === 'cart';
         demoCart = fromCart ? { ...state.cart } : Object.fromEntries(planCrateAdd({}, state.crateItems).updates);
@@ -4074,6 +4097,7 @@
       }
 
       function switchDemo(role, focus = true) {
+        if (demoWritePending) return;
         if (demoStorageAvailable) readDemoOrders();
         demoRole = role;
         demoFeedback.textContent = '';
@@ -4144,7 +4168,9 @@
           demoPanel.append(footer);
         } else {
           demoPanel.append(demoTitle('1. Проверьте состав и доставку'));
-          const { entries, subtotal, discount, deliveryFee, total } = cartStats(demoCart, demoDelivery, demoPromo);
+          // Capture the exact reviewed delivery along with its computed total.
+          const checkoutDelivery = demoDelivery;
+          const { entries, subtotal, discount, deliveryFee, total } = cartStats(demoCart, checkoutDelivery, demoPromo);
           const items = entries.map(([id, q]) => {
             const p = byId(id);
             return { name: p.name, quantity: formatQuantity(p, q), sum: p.price * q };
@@ -4162,7 +4188,7 @@
               input.type = 'radio';
               input.name = 'demo-delivery';
               input.value = method;
-              input.checked = demoDelivery === method;
+              input.checked = checkoutDelivery === method;
               input.addEventListener('change', () => {
                 demoDelivery = method;
                 renderDemo();
@@ -4188,7 +4214,7 @@
                 id = 'DEMO-' + bytes[0].toString(16).padStart(8, '0').toUpperCase();
               } while (demoOrders.some(order => order.id === id));
               demoOrderId = id;
-              demoOrders = [{ id, items, total, delivery: demoDelivery, paid: false, stage: 0 }, ...demoOrders].slice(0, 15);
+              demoOrders = [{ id, items, total, delivery: checkoutDelivery, paid: false, stage: 0 }, ...demoOrders].slice(0, 15);
               demoFeedback.textContent = 'Создан тестовый заказ ' + id + '.';
               return true;
             }), true));
@@ -4199,6 +4225,7 @@
             demoPanel.append(footer);
           }
         }
+        syncDemoPending();
         if (focus) demoPanel.querySelector('h3')?.focus();
       }
 
