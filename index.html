@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-fyye4eG7FTFc1EfrJ4ryoxmrx7+1zCb0v6dSBsMEPxw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-nAhb4bm2JjhqsXzUn7QFO/owrlCXc7DTaAXpi5YfRwA='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -3259,6 +3259,19 @@
       const formatRub = n => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
       const formatQuantity = (product, quantity) => product.unit === '100 г' ? `${quantity * 100} г` : `${quantity} ${product.unit}`;
 
+      function readCartSnapshot() {
+        let revision;
+        try { revision = localStorage.getItem(KEYS.cart); }
+        catch { return null; }
+        let cart = {};
+        try { cart = cleanCart(JSON.parse(revision || '{}')); }
+        catch { /* keep a damaged stored value out of the cart */ }
+        return { cart, revision };
+      }
+      const initialCart = readCartSnapshot();
+      let cartRevision = initialCart?.revision;
+      let cartEpoch = 0;
+
       const state = {
         theme: document.documentElement.dataset.theme || 'market',
         cardMode: document.documentElement.dataset.cards || '2d',
@@ -3267,7 +3280,7 @@
         sort: 'default',
         seasonOnly: false,
         viewMode: 'aisles',
-        cart: cleanCart(readJSON(KEYS.cart, {})),
+        cart: initialCart?.cart ?? {},
         lastOrder: cleanCart(readJSON(KEYS.last, null)),
         orders: readDrafts(),
         favs: new Set(readProductIds(KEYS.favs, PRODUCTS.length)),
@@ -3429,14 +3442,45 @@
         if (ordEl) ordEl.textContent = `(${state.orders.length})`;
       }
 
+      function refreshCartRevision() {
+        if (cartRevision === undefined) return true; // storage-unavailable session
+        const saved = readCartSnapshot();
+        if (!saved || saved.revision === cartRevision) return true;
+        state.cart = saved.cart;
+        cartRevision = saved.revision;
+        cartEpoch++;
+        document.querySelectorAll('#toastHost .toast-undo').forEach(button => button.closest('.toast')?.remove());
+        syncBagBadges();
+        renderCatalog();
+        if (cartDialog.open) renderCartDrawer();
+        return false;
+      }
+
+      function ensureCartRevision() {
+        if (refreshCartRevision()) return true;
+        showToast('Корзина изменилась в другой вкладке. Повторите действие.');
+        return false;
+      }
+
+      function persistCart() {
+        if (!ensureCartRevision()) return false;
+        try {
+          const raw = JSON.stringify(state.cart);
+          localStorage.setItem(KEYS.cart, raw);
+          cartRevision = raw;
+        } catch { cartRevision = undefined; }
+        cartEpoch++;
+        return true;
+      }
+
       function setCartQty(id, nextQty, sourceEl) {
-        if (!byId(id)) return;
+        if (!byId(id) || !ensureCartRevision()) return;
         const prev = state.cart[id] || 0;
         const clamped = Math.max(0, Math.min(30, Math.trunc(Number(nextQty) || 0)));
         if (clamped === 0) delete state.cart[id];
         else state.cart[id] = clamped;
 
-        writeJSON(KEYS.cart, state.cart);
+        if (!persistCart()) return;
         syncBagBadges();
 
         document.querySelectorAll(`[data-action-slot="${id}"]`).forEach(slot => {
@@ -3541,6 +3585,7 @@
       }
 
       function closeBasketPreview(apply) {
+        if (apply && !ensureCartRevision()) return;
         const next = pendingBasket;
         if (!next) {
           basketPreviewDialog.close();
@@ -3566,7 +3611,7 @@
           button.classList.toggle('is-active', selected);
           button.setAttribute('aria-pressed', String(selected));
         });
-        writeJSON(KEYS.cart, state.cart);
+        if (!persistCart()) return;
         syncBagBadges();
         renderCatalog();
         renderCartDrawer();
@@ -4539,6 +4584,9 @@
          11. EVENT DELEGATION & INITIALIZATION
          ---------------------------------------------------------------------- */
       function bindEvents() {
+        window.addEventListener('storage', event => {
+          if (event.key === KEYS.cart || event.key === null) refreshCartRevision();
+        });
         document.addEventListener('click', e => {
           const tBtn = e.target.closest('[data-set-theme]');
           if (tBtn) { applyTheme(tBtn.dataset.setTheme, true); return; }
@@ -4749,13 +4797,14 @@
           buildCrate();
         });
         document.getElementById('addBuilderBtn').addEventListener('click', e => {
+          if (!ensureCartRevision()) return;
           const { updates, capped } = planCrateAdd(state.cart, state.crateItems);
           if (!updates.length) {
             showToast(capped ? 'В корзине уже максимум для этих товаров' : 'В ящике нет товаров');
             return;
           }
           for (const [id, after] of updates) state.cart[id] = after;
-          writeJSON(KEYS.cart, state.cart);
+          if (!persistCart()) return;
           syncBagBadges();
           renderCatalog();
           flyToBag(e.currentTarget);
@@ -4831,17 +4880,23 @@
         });
 
         document.getElementById('clearCartBtn').addEventListener('click', () => {
-          if (!Object.keys(state.cart).length) return;
+          if (!ensureCartRevision() || !Object.keys(state.cart).length) return;
           const prevCart = { ...state.cart };
           state.cart = {};
           state.promoCode = null;
-          writeJSON(KEYS.cart, state.cart);
+          if (!persistCart()) return;
+          const clearEpoch = cartEpoch;
           syncBagBadges();
           renderCatalog();
           renderCartDrawer();
           showToast('Пакет очищен', () => {
+            if (!ensureCartRevision()) return;
+            if (cartEpoch !== clearEpoch) {
+              showToast('Корзина уже изменилась. Старую корзину не восстановили.');
+              return;
+            }
             state.cart = prevCart;
-            writeJSON(KEYS.cart, state.cart);
+            if (!persistCart()) return;
             syncBagBadges();
             renderCatalog();
             if (cartDialog.open) renderCartDrawer();

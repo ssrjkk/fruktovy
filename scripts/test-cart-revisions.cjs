@@ -1,0 +1,65 @@
+/* Local cart race regression. No external requests or real order handoff. */
+const assert = require('node:assert/strict');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = process.env.BASE_URL || 'http://127.0.0.1:18323/';
+const origin = new URL(base).origin;
+const storageKey = 'fd.cart.v12';
+const read = page => page.evaluate(key => JSON.parse(localStorage.getItem(key) || '{}'), storageKey);
+const add = (page, id) => page.locator(`#catalogMount [data-add="${id}"]`).first().click();
+async function localContext(browser) {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => new URL(r.request().url()).origin === origin && r.request().method() === 'GET' ? r.continue() : r.abort());
+  return ctx;
+}
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const failures = [];
+  try {
+    const context = await localContext(browser);
+    const first = await context.newPage(), second = await context.newPage();
+    await second.addInitScript(() => window.addEventListener('storage', event => event.stopImmediatePropagation(), true));
+    await first.goto(base, { waitUntil: 'domcontentloaded' });
+    await second.goto(base, { waitUntil: 'domcontentloaded' });
+    await add(first, 'apple');
+    await add(second, 'pear');
+    try {
+      assert.equal((await read(first)).apple, 1, 'a stale tab cannot overwrite the first cart addition');
+      if (!(await read(first)).pear) await add(second, 'pear'); // retry after a visible stale-cart warning
+      assert.deepEqual(await read(first), { apple: 1, pear: 1 });
+      await first.waitForFunction(() => document.getElementById('hdrBagCount').textContent === '2');
+    } catch (error) { failures.push(error.message); }
+    await context.close();
+
+    const undoContext = await localContext(browser);
+    const buyer = await undoContext.newPage(), other = await undoContext.newPage();
+    // Keep the local toast alive while the simulated second tab edits storage.
+    await buyer.addInitScript(() => {
+      window.addEventListener('storage', event => event.stopImmediatePropagation(), true);
+      const timeout = window.setTimeout.bind(window);
+      window.setTimeout = (fn, delay, ...args) => timeout(fn, delay === 3400 ? 60000 : delay, ...args);
+    });
+    await buyer.goto(base, { waitUntil: 'domcontentloaded' });
+    await other.goto(base, { waitUntil: 'domcontentloaded' });
+    await add(buyer, 'apple');
+    await buyer.locator('#openCartBtn').click();
+    await buyer.locator('#clearCartBtn').click();
+    await buyer.locator('#closeCartBtn').click();
+    let undo = buyer.locator('.toast-undo').last();
+    await undo.waitFor({ state: 'visible' });
+    await undo.evaluate(button => button.click());
+    assert.deepEqual(await read(buyer), { apple: 1 }, 'normal undo restores a cleared cart');
+    await buyer.locator('#openCartBtn').click();
+    await buyer.locator('#clearCartBtn').click();
+    await buyer.locator('#closeCartBtn').click();
+    undo = buyer.locator('.toast-undo').last();
+    await undo.waitFor({ state: 'visible' });
+    // A second tab makes a synthetic change while the clear-cart undo is pending.
+    await other.evaluate(key => localStorage.setItem(key, JSON.stringify({ pear: 1 })), storageKey);
+    if (await undo.count()) await undo.evaluate(button => button.click());
+    try { assert.deepEqual(await read(buyer), { pear: 1 }, 'stale undo must not erase another tab’s cart'); }
+    catch (error) { failures.push(error.message); }
+    await undoContext.close();
+  } finally { await browser.close(); }
+  assert.deepEqual(failures, []);
+  console.log('Cart revision and stale undo regression passed');
+})().catch(error => { console.error(error); process.exitCode = 1; });
