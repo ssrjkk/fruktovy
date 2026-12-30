@@ -57,5 +57,36 @@ const orders = page => page.evaluate(() => JSON.parse(localStorage.getItem('fd.d
       'a stale seller action must not skip a stage or overwrite another order');
     assert.equal((await orders(second)).length, 2);
     console.log('Cross-tab synthetic order creation, payment and stage preservation passed');
+    const recovery = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+    if (fallback) await recovery.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
+    await recovery.route('**/*', route => new URL(route.request().url()).origin === origin && route.request().method() === 'GET' ? route.continue() : route.abort());
+    const temporary = await recovery.newPage(), durable = await recovery.newPage();
+    await temporary.addInitScript(() => {
+      window.rejectDemoWrite = true;
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'fd.demoCheckout.v1' && window.rejectDemoWrite) throw new DOMException('synthetic failed save', 'QuotaExceededError');
+        return write.call(this, key, value);
+      };
+    });
+    for (const page of [temporary, durable]) {
+      await page.goto(base);
+      await button(page, 'Пройти демо-покупку').click();
+    }
+    await create(temporary);
+    assert.equal((await orders(durable)).length, 0, 'temporary local order is not saved');
+    await create(durable);
+    const savedBeforeRecovery = await orders(durable);
+    assert.equal(savedBeforeRecovery.length, 1);
+    await temporary.evaluate(() => { window.rejectDemoWrite = false; });
+    await button(temporary.locator('#demoShopDialog'), 'Подтвердить тестовую оплату').click();
+    await temporary.waitForFunction(() => document.querySelector('#demoShopDialog [aria-busy]')?.getAttribute('aria-busy') !== 'true');
+    assert.deepEqual(await orders(durable), savedBeforeRecovery, 'recovering temporary order history may not erase the durable order');
+    assert.match(await temporary.locator('#demoFeedback').textContent(), /\u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u044b/, 'recovery explicitly explains that volatile changes were not saved');
+    await create(temporary);
+    assert.equal((await orders(durable)).length, 2, 'after reviewing recovery, a fresh demo order works');
+    await recovery.close();
+    console.log('Demo order storage recovery preserves the newer durable history');
+
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

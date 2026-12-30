@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-y4iRCflrB1UImeJ1izHIGhc00G7mpAYOkL5hdBJScOA='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-TagKvJVEi1NDEcBYo/nMjvI9wJdsxcyzw+wU/wDevBM='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -4047,12 +4047,13 @@
       let demoRole = 'buyer';
       let demoOrderId = '';
       let demoStorageAvailable = true;
+      let demoRevision;
       let demoWritePending = false;
 
-      function readDemoOrders() {
+      function parseDemoOrders(raw) {
         try {
-          const list = JSON.parse(localStorage.getItem(demoStoreKey) || '[]');
-          demoOrders = Array.isArray(list) ? list.filter(o =>
+          const list = JSON.parse(raw || '[]');
+          return Array.isArray(list) ? list.filter(o =>
             o && typeof o.id === 'string' && /^DEMO-[0-9A-F]{8}$/.test(o.id)
             && ['pickup', 'courier'].includes(o.delivery)
             && [true, false].includes(o.paid)
@@ -4060,20 +4061,49 @@
             && Number.isFinite(o.total) && o.total >= 0 && Array.isArray(o.items)
             && o.items.every(i => i && typeof i.name === 'string' && typeof i.quantity === 'string'
               && Number.isFinite(i.sum) && i.sum >= 0)).slice(0, 15) : [];
-        } catch (err) {
-          // Keep the in-memory session usable when persistent storage is blocked.
-          if (err instanceof SyntaxError) demoOrders = [];
-          else demoStorageAvailable = false;
-        }
+        } catch { return []; }
       }
 
-      function persistDemoOrders() {
+      function readDemoOrders() {
         try {
-          localStorage.setItem(demoStoreKey, JSON.stringify(demoOrders));
+          const raw = localStorage.getItem(demoStoreKey);
+          demoOrders = parseDemoOrders(raw);
+          demoRevision = raw;
           demoStorageAvailable = true;
-        } catch (err) {
-          demoStorageAvailable = false;
+        } catch { demoStorageAvailable = false; }
+      }
+
+      function checkDemoWrite() {
+        if (demoStorageAvailable) {
+          readDemoOrders();
+          return demoStorageAvailable;
         }
+        let raw;
+        try { raw = localStorage.getItem(demoStoreKey); }
+        catch { return false; } // keep in memory; an unreadable revision cannot be replaced safely
+        if (demoRevision === undefined && raw === null) {
+          demoRevision = null;
+          return true;
+        }
+        if (raw === demoRevision) return true;
+        // Storage recovered with a changed durable history. Never replace it
+        // using this tab's volatile snapshot; show the newer data instead.
+        demoOrders = parseDemoOrders(raw);
+        demoRevision = raw;
+        demoStorageAvailable = true;
+        demoFeedback.textContent = 'В другой вкладке сохранена новая история. Несохранённые демо-изменения не записаны. Проверьте историю и повторите действие.';
+        return null;
+      }
+
+      function persistDemoOrders(canPersist) {
+        try {
+          if (canPersist) {
+            const raw = JSON.stringify(demoOrders);
+            localStorage.setItem(demoStoreKey, raw);
+            demoRevision = raw;
+          }
+          demoStorageAvailable = canPersist;
+        } catch { demoStorageAvailable = false; }
         if (!demoStorageAvailable) demoFeedback.textContent += ' Браузер не сохранил изменения: они останутся только до перезагрузки.';
       }
 
@@ -4095,8 +4125,8 @@
         demoFeedback.textContent = 'Сохраняем тестовый заказ…';
         syncDemoPending();
         const save = () => {
-          if (demoStorageAvailable) readDemoOrders();
-          if (update()) persistDemoOrders();
+          const canPersist = checkDemoWrite();
+          if (canPersist !== null && update()) persistDemoOrders(canPersist);
         };
         try {
           if (navigator.locks?.request) await navigator.locks.request(demoStoreKey, save);
@@ -4170,6 +4200,7 @@
       function renderDemo(focus = false) {
         demoPanel.replaceChildren();
         const current = demoOrders.find(o => o.id === demoOrderId);
+        if (!current) demoOrderId = '';
         const actions = () => demoEl('div', '', 'demo-shop-actions');
         if (demoRole === 'seller') {
           demoPanel.append(demoTitle('Входящие тестовые заказы'));
