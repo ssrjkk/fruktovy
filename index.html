@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-y6CqJzLRqNdLS6nVXsaFy5Qv6rtLfTlxZuGkISLkJjk='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-wRPamcJjeFNVROklo9YRV08NkkDw3ZKL/8M+Vdrf7qI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -3606,6 +3606,8 @@
       }
 
       function readSharedBasket() {
+        // A shared proposal belongs to the current link, not a previous history entry.
+        if (pendingBasket?.hash && pendingBasket.hash !== location.hash) closeBasketPreview(false);
         if (!location.hash.startsWith('#cart=')) return;
         const cart = parseSharedCart(location.hash);
         if (cart) previewBasket(cart, 'link');
@@ -3618,6 +3620,7 @@
           basketPreviewDialog.close();
           return;
         }
+        if (next.hash && next.hash !== location.hash) apply = false;
         if (apply && (!ensureCartRevision() || next.cartEpoch !== cartEpoch)) {
           // The warning was reviewed for an earlier cart. Keep both the
           // proposal and the new cart until the user confirms the new warning.
