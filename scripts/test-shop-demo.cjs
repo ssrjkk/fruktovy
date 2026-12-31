@@ -13,7 +13,7 @@ const text = (root, name) => root.getByText(name, { exact: true });
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
-      const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+      const page = await browser.newPage({ viewport, reducedMotion: 'reduce', serviceWorkers: 'block' });
       const forbiddenRequests = [];
       const runtimeErrors = [];
       page.on('request', r => {
@@ -22,6 +22,11 @@ const text = (root, name) => root.getByText(name, { exact: true });
       page.on('pageerror', e => runtimeErrors.push(e.message));
       page.on('console', msg => {
         if (/Content Security Policy|Refused to execute/.test(msg.text()) && msg.type() === 'error') runtimeErrors.push(msg.text());
+      });
+      await page.route('**/*', route => {
+        const request = route.request();
+        return new URL(request.url()).origin === baseOrigin && request.method() === 'GET'
+          ? route.continue() : route.abort();
       });
       await page.goto(base);
       const demo = page.locator('#demoShopDialog');
@@ -36,6 +41,25 @@ const text = (root, name) => root.getByText(name, { exact: true });
       await page.getByRole('searchbox', { name: 'Поиск товаров' }).fill('яблоки');
       const apple = page.locator('#catalogMount').locator('.product-card').filter({ has: page.getByRole('heading', { name: 'Яблоки', exact: true }) });
       await button(apple, '+ В пакет').click();
+      // Real pointer click after editing the input must not be swallowed by blur.
+      const qty = apple.locator('[data-qty-input]');
+      const plus = apple.locator('[data-inc]');
+      await qty.fill('3');
+      await plus.scrollIntoViewIfNeeded();
+      const rect = await plus.boundingBox();
+      assert(rect);
+      await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      assert.equal(await qty.inputValue(), '4');
+      await qty.fill('5');
+      await qty.press('Tab');
+      assert.equal(await qty.inputValue(), '5');
+      assert(await plus.evaluate(el => document.activeElement === el));
+      await qty.fill('');
+      await qty.press('Tab');
+      assert.equal(await qty.inputValue(), '5');
+      await qty.fill('1');
+      await qty.press('Tab');
+      assert.equal(await qty.inputValue(), '1');
       await button(page, 'Открыть корзину').click();
       const cart = page.locator('#cartDialog');
       const draftLink = await cart.getByRole('link', { name: 'Открыть черновик в Telegram' }).getAttribute('href');
@@ -48,6 +72,7 @@ const text = (root, name) => root.getByText(name, { exact: true });
       await demo.getByRole('radio', { name: /Курьер/ }).check();
       assert.match(await total.innerText(), /490/);
       await button(demo, 'Оформить тестовый заказ').click();
+      await visible(demo.locator('h3').filter({ hasText: /DEMO-[0-9A-F]{8}/ }));
       const id = (await demo.locator('h3').innerText()).match(/DEMO-[0-9A-F]{8}/)[0];
       await button(demo, 'Проверить отказ оплаты').click();
       await visible(demo.getByRole('status').filter({ hasText: 'оплата не прошла' }));

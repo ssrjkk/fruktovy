@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-9tjQZvvL8nAmfD9tTw0SKMH3QizgMZvD9L7mZvZCYw4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-wRPamcJjeFNVROklo9YRV08NkkDw3ZKL/8M+Vdrf7qI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -2470,6 +2470,10 @@
     #demoFeedback:not(:empty) { padding:8px 10px; border-left:3px solid var(--brand); }
     #demoShopDialog [aria-pressed="true"] { background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
   </style>
+  <noscript><style>
+    .header-actions,.mobile-themes,#mobileOrdersBtn{display:none}
+    @media(max-width:1023px){.site-header{position:static}.mobile-menu{display:block}}
+  </style></noscript>
 </head>
 <body>
   <a class="skip-catalog btn btn-brand" href="#catalog">Перейти к каталогу</a>
@@ -2555,6 +2559,7 @@
   </header>
 
   <main id="top">
+    <noscript><p id="noScriptNotice" class="container" style="padding-block:16px">Без JavaScript каталог, 3D-ящик и корзина недоступны. <a href="#visit" style="text-decoration:underline">Часы работы и контакты</a>.</p></noscript>
     <!-- Hero Section -->
     <section class="hero">
       <div class="container hero-grid">
@@ -2928,7 +2933,7 @@
   <dialog id="basketPreviewDialog" aria-labelledby="basketPreviewTitle" aria-describedby="basketPreviewNote">
     <div class="basket-preview">
       <h2 id="basketPreviewTitle" class="ui-heading">Корзина по ссылке</h2>
-      <p id="basketPreviewNote">Проверьте состав. Ничего не отправится автоматически.</p>
+      <p id="basketPreviewNote" aria-live="polite">Проверьте состав. Ничего не отправится автоматически.</p>
       <ul id="basketPreviewItems" aria-label="Товары в предложенной корзине"></ul>
       <p id="basketPreviewTotal" class="tnum"></p>
       <div class="basket-preview-actions">
@@ -2962,6 +2967,7 @@
         <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
       </div>
 
+      <p id="cartStorageNote" class="cart-order-note" role="status" hidden>Хранилище недоступно: корзина только в памяти до перезагрузки.</p>
       <div id="cartItems" class="cart-body"></div>
 
       <div class="cart-foot">
@@ -3233,14 +3239,19 @@
           .filter(([, qty]) => Number.isInteger(qty) && qty > 0 && qty <= 30));
       }
       function readProductIds(key, limit) {
-        const saved = readJSON(key, []);
+        return cleanProductIds(readJSON(key, []), limit);
+      }
+      function cleanProductIds(saved, limit) {
         if (!Array.isArray(saved)) return [];
         const allowed = new Set(PRODUCTS.map(p => p.id));
         return [...new Set(saved.filter(id => allowed.has(id)))].slice(0, limit);
       }
-      function readDrafts() {
-        const saved = readJSON(KEYS.orders, []);
-        if (!Array.isArray(saved)) return [];
+      function readDrafts(migrate = false) {
+        let raw;
+        try { raw = localStorage.getItem(KEYS.orders); } catch { return null; }
+        let saved;
+        try { saved = raw === null ? [] : JSON.parse(raw); } catch { return null; }
+        if (!Array.isArray(saved)) return null;
         const drafts = saved.slice(0, 15).flatMap(record => {
           const rawCart = cleanCart(record?.rawCart);
           if (!Object.keys(rawCart).length) return [];
@@ -3252,12 +3263,26 @@
           }];
         });
         // Migrate old local records to basket-only drafts, without contact or address fields.
-        if (JSON.stringify(saved) !== JSON.stringify(drafts)) writeJSON(KEYS.orders, drafts);
+        if (migrate && JSON.stringify(saved) !== JSON.stringify(drafts)) writeJSON(KEYS.orders, drafts);
         return drafts;
       }
       const formatKg = kg => `~${kg.toFixed(1).replace('.', ',')} кг`;
       const formatRub = n => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
       const formatQuantity = (product, quantity) => product.unit === '100 г' ? `${quantity * 100} г` : `${quantity} ${product.unit}`;
+
+      function readCartSnapshot() {
+        let revision;
+        try { revision = localStorage.getItem(KEYS.cart); }
+        catch { return null; }
+        let cart = {};
+        try { cart = cleanCart(JSON.parse(revision || '{}')); }
+        catch { /* keep a damaged stored value out of the cart */ }
+        return { cart, revision };
+      }
+      const initialCart = readCartSnapshot();
+      let cartRevision = initialCart?.revision;
+      let cartStorageAvailable = initialCart !== null;
+      let cartEpoch = 0;
 
       const state = {
         theme: document.documentElement.dataset.theme || 'market',
@@ -3267,9 +3292,9 @@
         sort: 'default',
         seasonOnly: false,
         viewMode: 'aisles',
-        cart: cleanCart(readJSON(KEYS.cart, {})),
+        cart: initialCart?.cart ?? {},
         lastOrder: cleanCart(readJSON(KEYS.last, null)),
-        orders: readDrafts(),
+        orders: readDrafts(true) || [],
         favs: new Set(readProductIds(KEYS.favs, PRODUCTS.length)),
         recent: readProductIds(KEYS.recent, 6),
         delivery: 'pickup',
@@ -3429,22 +3454,85 @@
         if (ordEl) ordEl.textContent = `(${state.orders.length})`;
       }
 
+      function refreshCartRevision() {
+        const saved = readCartSnapshot();
+        if (!saved) { cartStorageAvailable = false; return true; }
+        // Preserve the last durable revision across failed writes so recovery
+        // cannot silently overwrite a newer cart saved by another tab.
+        if (cartRevision === undefined && saved.revision === null) {
+          cartRevision = null;
+          return true;
+        }
+        if (saved.revision === cartRevision) return true;
+        state.cart = saved.cart;
+        cartRevision = saved.revision;
+        cartStorageAvailable = true;
+        cartEpoch++;
+        document.querySelectorAll('#toastHost .toast-undo').forEach(button => button.closest('.toast')?.remove());
+        syncBagBadges();
+        renderCatalog();
+        if (cartDialog.open) renderCartDrawer();
+        return false;
+      }
+
+      function ensureCartRevision() {
+        if (refreshCartRevision()) return true;
+        showToast('Корзина изменилась в другой вкладке. Повторите действие.');
+        return false;
+      }
+
+      function persistCart() {
+        if (!ensureCartRevision()) return false;
+        try {
+          const raw = JSON.stringify(state.cart);
+          localStorage.setItem(KEYS.cart, raw);
+          cartRevision = raw;
+          cartStorageAvailable = true;
+        } catch { cartStorageAvailable = false; }
+        cartEpoch++;
+        return true;
+      }
+
       function setCartQty(id, nextQty, sourceEl) {
-        if (!byId(id)) return;
+        if (!byId(id) || !ensureCartRevision()) return false;
         const prev = state.cart[id] || 0;
         const clamped = Math.max(0, Math.min(30, Math.trunc(Number(nextQty) || 0)));
         if (clamped === 0) delete state.cart[id];
         else state.cart[id] = clamped;
 
-        writeJSON(KEYS.cart, state.cart);
+        if (!persistCart()) return false;
         syncBagBadges();
 
         document.querySelectorAll(`[data-action-slot="${id}"]`).forEach(slot => {
+          // Preserve the live stepper while its shape is unchanged. Replacing
+          // its controls during input blur loses the pointer click or Tab focus
+          // that is already moving to the next control.
+          const input = slot.querySelector('[data-qty-input]');
+          if (clamped > 0 && input) {
+            if (input.valueAsNumber !== clamped) input.value = String(clamped);
+            return;
+          }
+          const focused = document.activeElement;
+          const active = slot.contains(focused)
+            ? ['data-inc', 'data-dec', 'data-qty-input'].find(key => focused.hasAttribute(key))
+              || (focused.hasAttribute('data-add') ? 'data-inc' : null)
+            : null;
           slot.innerHTML = renderCardActionHTML(id);
+          if (active) {
+            const replacement = slot.querySelector(clamped ? `[${active}]` : '[data-add]');
+            replacement?.focus({ preventScroll: true });
+          }
         });
 
         if (clamped > prev && sourceEl) flyToBag(sourceEl);
         if (document.getElementById('cartDialog').open) renderCartDrawer();
+        return true;
+      }
+
+      // Blanking/editing a number field must not silently remove a cart item.
+      // The minus button is the explicit removal action.
+      function quantityFromInput(value, current) {
+        return Number.isInteger(value) && value >= 1 && value <= 30 ? value : current;
       }
 
       function planCrateAdd(cart, items) {
@@ -3476,6 +3564,17 @@
       const basketPreviewDialog = document.getElementById('basketPreviewDialog');
       let pendingBasket = null;
 
+      function updateBasketPreviewNotice(changed = false) {
+        const hasBasket = cartStats().count > 0;
+        const note = hasBasket
+          ? 'Если продолжить, показанные товары заменят вашу текущую корзину. Заявка не отправится.'
+          : 'Можно загрузить эти товары в корзину. Заявка не отправится.';
+        document.getElementById('basketPreviewNote').textContent = changed
+          ? 'Корзина изменилась. Проверьте предупреждение и подтвердите действие заново. ' + note
+          : note;
+        document.getElementById('applyBasketPreviewBtn').textContent = hasBasket ? 'Заменить корзину' : 'Загрузить корзину';
+      }
+
       function previewBasket(cart, source, delivery = 'pickup') {
         const entries = Object.entries(cleanCart(cart));
         if (!entries.length) return;
@@ -3494,15 +3593,11 @@
           line.append(name, amount);
           lines.append(line);
         }
-        const hasBasket = cartStats().count > 0;
         document.getElementById('basketPreviewTitle').textContent = source === 'link' ? 'Корзина по ссылке' : 'Сохранённая корзина';
-        document.getElementById('basketPreviewNote').textContent = hasBasket
-          ? 'Если продолжить, показанные товары заменят вашу текущую корзину. Заявка не отправится.'
-          : 'Можно загрузить эти товары в корзину. Заявка не отправится.';
+        updateBasketPreviewNotice();
         document.getElementById('basketPreviewTotal').textContent = `Товары по текущим ценам: ${formatRub(subtotal)}. Без доставки.`;
-        document.getElementById('applyBasketPreviewBtn').textContent = hasBasket ? 'Заменить корзину' : 'Загрузить корзину';
         pendingBasket = {
-          cart: Object.fromEntries(entries), delivery,
+          cart: Object.fromEntries(entries), delivery, cartEpoch,
           hash: source === 'link' ? location.hash : null,
           originDialog: cartDialog.open ? cartDialog : ordersDialog.open ? ordersDialog : null
         };
@@ -3511,6 +3606,8 @@
       }
 
       function readSharedBasket() {
+        // A shared proposal belongs to the current link, not a previous history entry.
+        if (pendingBasket?.hash && pendingBasket.hash !== location.hash) closeBasketPreview(false);
         if (!location.hash.startsWith('#cart=')) return;
         const cart = parseSharedCart(location.hash);
         if (cart) previewBasket(cart, 'link');
@@ -3521,6 +3618,14 @@
         const next = pendingBasket;
         if (!next) {
           basketPreviewDialog.close();
+          return;
+        }
+        if (next.hash && next.hash !== location.hash) apply = false;
+        if (apply && (!ensureCartRevision() || next.cartEpoch !== cartEpoch)) {
+          // The warning was reviewed for an earlier cart. Keep both the
+          // proposal and the new cart until the user confirms the new warning.
+          next.cartEpoch = cartEpoch;
+          updateBasketPreviewNotice(true);
           return;
         }
         pendingBasket = null;
@@ -3543,7 +3648,7 @@
           button.classList.toggle('is-active', selected);
           button.setAttribute('aria-pressed', String(selected));
         });
-        writeJSON(KEYS.cart, state.cart);
+        if (!persistCart()) return;
         syncBagBadges();
         renderCatalog();
         renderCartDrawer();
@@ -3603,6 +3708,29 @@
             </article>
           `;
         }).join('');
+      }
+
+      // Reapply only this tab's unsaved item selections on top of current storage.
+      const pendingFavourites = new Map();
+      function syncFavourites() {
+        let raw, readable = true;
+        try { raw = localStorage.getItem(KEYS.favs); } catch { readable = false; }
+        if (readable) {
+          let saved;
+          try { saved = JSON.parse(raw); } catch { /* malformed list */ }
+          state.favs = new Set(cleanProductIds(saved, PRODUCTS.length));
+        }
+        for (const [id, selected] of pendingFavourites) {
+          if (selected) state.favs.add(id);
+          else state.favs.delete(id);
+        }
+        return readable;
+      }
+      function paintFavourites() {
+        document.querySelectorAll('[data-fav]').forEach(button =>
+          button.setAttribute('aria-pressed', String(state.favs.has(button.dataset.fav))));
+        renderCategoryTabs();
+        if (state.cat === 'favs') renderCatalog();
       }
 
       function renderCategoryTabs() {
@@ -3882,6 +4010,7 @@
       const ordersDialog = document.getElementById('ordersDialog');
 
       function renderCartDrawer() {
+        document.getElementById('cartStorageNote').hidden = cartStorageAvailable;
         const { entries, count, kg, subtotal, discount, deliveryFee, total } = cartStats();
         document.getElementById('cartSub').textContent = count ? `${count} поз. · ${formatKg(kg)}` : 'Пока пусто';
 
@@ -3963,11 +4092,13 @@
       let demoRole = 'buyer';
       let demoOrderId = '';
       let demoStorageAvailable = true;
+      let demoRevision;
+      let demoWritePending = false;
 
-      function readDemoOrders() {
+      function parseDemoOrders(raw) {
         try {
-          const list = JSON.parse(localStorage.getItem(demoStoreKey) || '[]');
-          demoOrders = Array.isArray(list) ? list.filter(o =>
+          const list = JSON.parse(raw || '[]');
+          return Array.isArray(list) ? list.filter(o =>
             o && typeof o.id === 'string' && /^DEMO-[0-9A-F]{8}$/.test(o.id)
             && ['pickup', 'courier'].includes(o.delivery)
             && [true, false].includes(o.paid)
@@ -3975,21 +4106,82 @@
             && Number.isFinite(o.total) && o.total >= 0 && Array.isArray(o.items)
             && o.items.every(i => i && typeof i.name === 'string' && typeof i.quantity === 'string'
               && Number.isFinite(i.sum) && i.sum >= 0)).slice(0, 15) : [];
-        } catch (err) {
-          // Keep the in-memory session usable when persistent storage is blocked.
-          if (err instanceof SyntaxError) demoOrders = [];
-          else demoStorageAvailable = false;
+        } catch { return []; }
+      }
+
+      function readDemoOrders() {
+        try {
+          const raw = localStorage.getItem(demoStoreKey);
+          demoOrders = parseDemoOrders(raw);
+          demoRevision = raw;
+          demoStorageAvailable = true;
+        } catch { demoStorageAvailable = false; }
+      }
+
+      function checkDemoWrite() {
+        if (demoStorageAvailable) {
+          readDemoOrders();
+          return demoStorageAvailable;
+        }
+        let raw;
+        try { raw = localStorage.getItem(demoStoreKey); }
+        catch { return false; } // keep in memory; an unreadable revision cannot be replaced safely
+        if (demoRevision === undefined && raw === null) {
+          demoRevision = null;
+          return true;
+        }
+        if (raw === demoRevision) return true;
+        // Storage recovered with a changed durable history. Never replace it
+        // using this tab's volatile snapshot; show the newer data instead.
+        demoOrders = parseDemoOrders(raw);
+        demoRevision = raw;
+        demoStorageAvailable = true;
+        demoFeedback.textContent = 'В другой вкладке сохранена новая история. Несохранённые демо-изменения не записаны. Проверьте историю и повторите действие.';
+        return null;
+      }
+
+      function persistDemoOrders(canPersist) {
+        try {
+          if (canPersist) {
+            const raw = JSON.stringify(demoOrders);
+            localStorage.setItem(demoStoreKey, raw);
+            demoRevision = raw;
+          }
+          demoStorageAvailable = canPersist;
+        } catch { demoStorageAvailable = false; }
+        if (!demoStorageAvailable) demoFeedback.textContent += ' Браузер не сохранил изменения: они останутся только до перезагрузки.';
+      }
+
+      // Serialize read-modify-write when supported, and always refresh before
+      // mutating so stale buyer/seller tabs cannot overwrite demo history.
+      function syncDemoPending() {
+        demoPanel.setAttribute('aria-busy', String(demoWritePending));
+        for (const id of ['demoBuyerBtn', 'demoSellerBtn']) {
+          document.getElementById(id).disabled = demoWritePending;
+        }
+        if (demoWritePending) {
+          demoPanel.querySelectorAll('button, input').forEach(control => { control.disabled = true; });
         }
       }
 
-      function persistDemoOrders() {
+      async function updateDemoOrders(update) {
+        if (demoWritePending) return;
+        demoWritePending = true;
+        demoFeedback.textContent = 'Сохраняем тестовый заказ…';
+        syncDemoPending();
+        const save = () => {
+          const canPersist = checkDemoWrite();
+          if (canPersist !== null && update()) persistDemoOrders(canPersist);
+        };
         try {
-          localStorage.setItem(demoStoreKey, JSON.stringify(demoOrders));
-          demoStorageAvailable = true;
+          if (navigator.locks?.request) await navigator.locks.request(demoStoreKey, save);
+          else save();
         } catch (err) {
-          demoStorageAvailable = false;
+          demoFeedback.textContent = 'Не удалось обновить тестовый заказ. Повторите попытку.';
+        } finally {
+          demoWritePending = false;
+          renderDemo(demoDialog.open);
         }
-        if (!demoStorageAvailable) demoFeedback.textContent += ' Браузер не сохранил изменения: они останутся только до перезагрузки.';
       }
 
       function demoEl(tag, value, className) {
@@ -4023,7 +4215,13 @@
       }
 
       function startDemo(source, fresh = false) {
-        readDemoOrders();
+        // The submitted snapshot is still being saved; reopening should show
+        // that same view instead of replacing its cart and delivery selection.
+        if (demoWritePending) {
+          if (!demoDialog.open) demoDialog.showModal();
+          return;
+        }
+        if (demoStorageAvailable) readDemoOrders();
         const fromCart = source === 'cart';
         demoCart = fromCart ? { ...state.cart } : Object.fromEntries(planCrateAdd({}, state.crateItems).updates);
         demoDelivery = fromCart ? state.delivery : 'pickup';
@@ -4035,6 +4233,8 @@
       }
 
       function switchDemo(role, focus = true) {
+        if (demoWritePending) return;
+        if (demoStorageAvailable) readDemoOrders();
         demoRole = role;
         demoFeedback.textContent = '';
         document.getElementById('demoBuyerBtn').setAttribute('aria-pressed', String(role === 'buyer'));
@@ -4045,6 +4245,7 @@
       function renderDemo(focus = false) {
         demoPanel.replaceChildren();
         const current = demoOrders.find(o => o.id === demoOrderId);
+        if (!current) demoOrderId = '';
         const actions = () => demoEl('div', '', 'demo-shop-actions');
         if (demoRole === 'seller') {
           demoPanel.append(demoTitle('Входящие тестовые заказы'));
@@ -4059,13 +4260,18 @@
             card.append(details);
             if (order.paid && order.stage + 1 < demoStages.length) {
               const footer = actions();
-              const next = demoStages[order.stage + 1];
-              footer.append(demoButton('Сменить статус: ' + next, () => {
-                order.stage++;
-                demoFeedback.textContent = order.id + ': ' + next + '.';
-                persistDemoOrders();
-                renderDemo(true);
-              }, true));
+              const expectedStage = order.stage;
+              const next = demoStages[expectedStage + 1];
+              footer.append(demoButton('Сменить статус: ' + next, () => updateDemoOrders(() => {
+                const latest = demoOrders.find(item => item.id === order.id);
+                if (!latest || !latest.paid || latest.stage !== expectedStage) {
+                  demoFeedback.textContent = 'Тестовый заказ изменился в другой вкладке. Статус обновлён.';
+                  return false;
+                }
+                latest.stage++;
+                demoFeedback.textContent = latest.id + ': ' + next + '.';
+                return true;
+              }), true));
               card.append(footer);
             }
             demoPanel.append(card);
@@ -4081,12 +4287,17 @@
           if (current.paid) {
             footer.append(demoButton('Открыть панель продавца', () => switchDemo('seller'), true));
           } else {
-            footer.append(demoButton('Подтвердить тестовую оплату', () => {
-              current.paid = true;
+            footer.append(demoButton('Подтвердить тестовую оплату', () => updateDemoOrders(() => {
+              const latest = demoOrders.find(item => item.id === current.id);
+              if (!latest) {
+                demoFeedback.textContent = 'Тестовый заказ больше не в истории.';
+                return false;
+              }
               demoFeedback.textContent = 'Тестовая оплата прошла. Списаний не было.';
-              persistDemoOrders();
-              renderDemo(true);
-            }, true), demoButton('Проверить отказ оплаты', () => {
+              if (latest.paid) return false;
+              latest.paid = true;
+              return true;
+            }), true), demoButton('Проверить отказ оплаты', () => {
               demoFeedback.textContent = 'Симуляция отказа: оплата не прошла. Заказ сохранён, можно повторить.';
             }));
           }
@@ -4094,7 +4305,9 @@
           demoPanel.append(footer);
         } else {
           demoPanel.append(demoTitle('1. Проверьте состав и доставку'));
-          const { entries, subtotal, discount, deliveryFee, total } = cartStats(demoCart, demoDelivery, demoPromo);
+          // Capture the exact reviewed delivery along with its computed total.
+          const checkoutDelivery = demoDelivery;
+          const { entries, subtotal, discount, deliveryFee, total } = cartStats(demoCart, checkoutDelivery, demoPromo);
           const items = entries.map(([id, q]) => {
             const p = byId(id);
             return { name: p.name, quantity: formatQuantity(p, q), sum: p.price * q };
@@ -4112,7 +4325,7 @@
               input.type = 'radio';
               input.name = 'demo-delivery';
               input.value = method;
-              input.checked = demoDelivery === method;
+              input.checked = checkoutDelivery === method;
               input.addEventListener('change', () => {
                 demoDelivery = method;
                 renderDemo();
@@ -4130,19 +4343,18 @@
             card.append(summary);
             demoPanel.append(card);
             const footer = actions();
-            footer.append(demoButton('Оформить тестовый заказ', () => {
-              if (demoOrderId) return;
+            footer.append(demoButton('Оформить тестовый заказ', () => updateDemoOrders(() => {
+              if (demoOrderId) return false;
               let id;
               do {
                 const bytes = crypto.getRandomValues(new Uint32Array(1));
                 id = 'DEMO-' + bytes[0].toString(16).padStart(8, '0').toUpperCase();
               } while (demoOrders.some(order => order.id === id));
               demoOrderId = id;
-              demoOrders = [{ id, items, total, delivery: demoDelivery, paid: false, stage: 0 }, ...demoOrders].slice(0, 15);
+              demoOrders = [{ id, items, total, delivery: checkoutDelivery, paid: false, stage: 0 }, ...demoOrders].slice(0, 15);
               demoFeedback.textContent = 'Создан тестовый заказ ' + id + '.';
-              persistDemoOrders();
-              renderDemo(true);
-            }, true));
+              return true;
+            }), true));
             const customize = demoEl('a', 'Настроить 3D-ящик', 'btn btn-outline');
             customize.href = '#builder';
             customize.addEventListener('click', () => demoDialog.close());
@@ -4150,6 +4362,7 @@
             demoPanel.append(footer);
           }
         }
+        syncDemoPending();
         if (focus) demoPanel.querySelector('h3')?.focus();
       }
 
@@ -4207,7 +4420,7 @@
         field.value = draft;
         try {
           await navigator.clipboard.writeText(draft);
-          savePreparedBasket(snapshot, delivery);
+          await savePreparedBasket(snapshot, delivery);
           status.textContent = 'Текст скопирован. Вставьте его в чат и нажмите «Отправить».';
         } catch (err) {
           document.getElementById('manualOrderDetails').open = true;
@@ -4217,17 +4430,42 @@
         }
       }
 
-      function savePreparedBasket({ entries, total }, delivery) {
+      let pendingDrafts = [];
+      function mergeDrafts(newest, existing) {
+        const keys = new Set();
+        return [...newest, ...existing].filter(draft => {
+          const key = JSON.stringify([draft.delivery, draft.rawCart]);
+          if (keys.has(key)) return false;
+          keys.add(key);
+          return true;
+        }).slice(0, 15);
+      }
+      function refreshDrafts(saved = readDrafts()) {
+        state.orders = mergeDrafts(pendingDrafts, saved ?? state.orders);
+        state.lastOrder = state.orders[0]?.rawCart ?? cleanCart(readJSON(KEYS.last, null));
+        syncBagBadges();
+        if (ordersDialog.open) renderOrdersModal();
+      }
+      async function savePreparedBasket({ entries, total }, delivery) {
         if (!entries.length) return;
         const rawCart = cleanCart(Object.fromEntries(entries));
-        const key = JSON.stringify(rawCart);
-        const label = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        state.lastOrder = rawCart;
-        writeJSON(KEYS.last, rawCart);
-        state.orders = [{ date: label, rawCart, total, delivery }, ...state.orders.filter(draft =>
-          draft.delivery !== delivery || JSON.stringify(draft.rawCart) !== key)].slice(0, 15);
-        writeJSON(KEYS.orders, state.orders);
-        syncBagBadges();
+        const date = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const record = { date, rawCart, total, delivery };
+        const save = () => {
+          const saved = readDrafts();
+          pendingDrafts = mergeDrafts([record], pendingDrafts);
+          refreshDrafts(saved);
+          if (saved === null) return; // No reliable snapshot: leave this copy in memory.
+          try { localStorage.setItem(KEYS.orders, JSON.stringify(state.orders)); }
+          catch { return; }
+          pendingDrafts = [];
+          writeJSON(KEYS.last, rawCart);
+        };
+        // Where supported, two simultaneous copies share one read/merge/write lock.
+        if (navigator.locks?.request) {
+          try { await navigator.locks.request(KEYS.orders, save); }
+          catch { pendingDrafts = mergeDrafts([record], pendingDrafts); refreshDrafts(); }
+        } else save();
       }
 
       function renderOrdersModal() {
@@ -4463,6 +4701,11 @@
          11. EVENT DELEGATION & INITIALIZATION
          ---------------------------------------------------------------------- */
       function bindEvents() {
+        window.addEventListener('storage', event => {
+          if (event.key === KEYS.cart || event.key === null) refreshCartRevision();
+          if (event.key === KEYS.orders || event.key === null) refreshDrafts();
+          if ((event.key === KEYS.favs || event.key === null) && syncFavourites()) paintFavourites();
+        });
         document.addEventListener('click', e => {
           const tBtn = e.target.closest('[data-set-theme]');
           if (tBtn) { applyTheme(tBtn.dataset.setTheme, true); return; }
@@ -4497,10 +4740,18 @@
             const id = decBtn.dataset.dec;
             if (!byId(id)) return;
             const prev = state.cart[id] || 0;
-            setCartQty(id, prev - 1);
+            if (!setCartQty(id, prev - 1)) return;
             if (prev === 1) {
+              const removalEpoch = cartEpoch;
               const p = byId(id);
-              showToast(`Убрали «${p ? p.name : id}»`, () => setCartQty(id, 1));
+              showToast(`Убрали «${p ? p.name : id}»`, () => {
+                if (!ensureCartRevision()) return;
+                if (cartEpoch !== removalEpoch) {
+                  showToast('Корзина уже изменилась. Старое количество не восстановили.');
+                  return;
+                }
+                setCartQty(id, 1);
+              });
             }
             return;
           }
@@ -4508,13 +4759,15 @@
           const favBtn = e.target.closest('[data-fav]');
           if (favBtn) {
             const id = favBtn.dataset.fav;
-            if (state.favs.has(id)) state.favs.delete(id);
-            else state.favs.add(id);
-            writeJSON(KEYS.favs, [...state.favs]);
-            favBtn.setAttribute('aria-pressed', String(state.favs.has(id)));
-            renderCategoryTabs();
+            pendingFavourites.set(id, favBtn.getAttribute('aria-pressed') !== 'true');
+            if (syncFavourites()) {
+              try {
+                localStorage.setItem(KEYS.favs, JSON.stringify([...state.favs]));
+                pendingFavourites.clear();
+              } catch { /* keep the unsaved selections in this tab */ }
+            }
+            paintFavourites();
             if (state.cat === 'favs') {
-              renderCatalog();
               (document.querySelector('#catalogMount [data-fav]') || document.querySelector('[data-cat="favs"]'))
                 .focus({ preventScroll: true });
             }
@@ -4630,8 +4883,14 @@
           const inp = e.target.closest('[data-qty-input]');
           if (!inp) return;
           const id = inp.dataset.qtyInput;
-          const val = parseInt(inp.value, 10);
-          setCartQty(id, Number.isFinite(val) ? val : 0);
+          const current = state.cart[id] || 1;
+          const val = quantityFromInput(inp.valueAsNumber, current);
+          if (val !== inp.valueAsNumber) {
+            inp.value = String(val);
+            showToast('Введите целое количество от 1 до 30');
+            return;
+          }
+          setCartQty(id, val);
         });
 
         const searchInput = document.getElementById('searchInput');
@@ -4667,13 +4926,14 @@
           buildCrate();
         });
         document.getElementById('addBuilderBtn').addEventListener('click', e => {
+          if (!ensureCartRevision()) return;
           const { updates, capped } = planCrateAdd(state.cart, state.crateItems);
           if (!updates.length) {
             showToast(capped ? 'В корзине уже максимум для этих товаров' : 'В ящике нет товаров');
             return;
           }
           for (const [id, after] of updates) state.cart[id] = after;
-          writeJSON(KEYS.cart, state.cart);
+          if (!persistCart()) return;
           syncBagBadges();
           renderCatalog();
           flyToBag(e.currentTarget);
@@ -4749,17 +5009,28 @@
         });
 
         document.getElementById('clearCartBtn').addEventListener('click', () => {
-          if (!Object.keys(state.cart).length) return;
+          if (!ensureCartRevision() || !Object.keys(state.cart).length) return;
           const prevCart = { ...state.cart };
+          const prevPromo = state.promoCode;
           state.cart = {};
+          if (!persistCart()) return;
           state.promoCode = null;
-          writeJSON(KEYS.cart, state.cart);
+          document.getElementById('promoInput').value = '';
+          const clearEpoch = cartEpoch;
           syncBagBadges();
           renderCatalog();
           renderCartDrawer();
           showToast('Пакет очищен', () => {
+            if (!ensureCartRevision()) return;
+            if (cartEpoch !== clearEpoch) {
+              showToast('Корзина уже изменилась. Старую корзину не восстановили.');
+              return;
+            }
             state.cart = prevCart;
-            writeJSON(KEYS.cart, state.cart);
+            if (!persistCart()) return;
+            // Undo restores the reviewed pricing unless a newer promo was applied.
+            state.promoCode = state.promoCode ?? prevPromo;
+            document.getElementById('promoInput').value = state.promoCode ?? '';
             syncBagBadges();
             renderCatalog();
             if (cartDialog.open) renderCartDrawer();
@@ -4779,6 +5050,7 @@
         });
 
         const openOrders = () => {
+          refreshDrafts();
           renderOrdersModal();
           if (!ordersDialog.open) ordersDialog.showModal();
         };
