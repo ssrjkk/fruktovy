@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-fxjdaVbAHGqwJbBVXQneMCaiKERpxb85WnizqZX/upI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-LF7WmZGAQIvalMGAafnJZ5fGZuBDv+o8fsY/x29iOUg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -3246,9 +3246,12 @@
         const allowed = new Set(PRODUCTS.map(p => p.id));
         return [...new Set(saved.filter(id => allowed.has(id)))].slice(0, limit);
       }
-      function readDrafts() {
-        const saved = readJSON(KEYS.orders, []);
-        if (!Array.isArray(saved)) return [];
+      function readDrafts(migrate = false) {
+        let raw;
+        try { raw = localStorage.getItem(KEYS.orders); } catch { return null; }
+        let saved;
+        try { saved = raw === null ? [] : JSON.parse(raw); } catch { return null; }
+        if (!Array.isArray(saved)) return null;
         const drafts = saved.slice(0, 15).flatMap(record => {
           const rawCart = cleanCart(record?.rawCart);
           if (!Object.keys(rawCart).length) return [];
@@ -3260,7 +3263,7 @@
           }];
         });
         // Migrate old local records to basket-only drafts, without contact or address fields.
-        if (JSON.stringify(saved) !== JSON.stringify(drafts)) writeJSON(KEYS.orders, drafts);
+        if (migrate && JSON.stringify(saved) !== JSON.stringify(drafts)) writeJSON(KEYS.orders, drafts);
         return drafts;
       }
       const formatKg = kg => `~${kg.toFixed(1).replace('.', ',')} кг`;
@@ -3291,7 +3294,7 @@
         viewMode: 'aisles',
         cart: initialCart?.cart ?? {},
         lastOrder: cleanCart(readJSON(KEYS.last, null)),
-        orders: readDrafts(),
+        orders: readDrafts(true) || [],
         favs: new Set(readProductIds(KEYS.favs, PRODUCTS.length)),
         recent: readProductIds(KEYS.recent, 6),
         delivery: 'pickup',
@@ -4401,7 +4404,7 @@
         field.value = draft;
         try {
           await navigator.clipboard.writeText(draft);
-          savePreparedBasket(snapshot, delivery);
+          await savePreparedBasket(snapshot, delivery);
           status.textContent = 'Текст скопирован. Вставьте его в чат и нажмите «Отправить».';
         } catch (err) {
           document.getElementById('manualOrderDetails').open = true;
@@ -4411,17 +4414,42 @@
         }
       }
 
-      function savePreparedBasket({ entries, total }, delivery) {
+      let pendingDrafts = [];
+      function mergeDrafts(newest, existing) {
+        const keys = new Set();
+        return [...newest, ...existing].filter(draft => {
+          const key = JSON.stringify([draft.delivery, draft.rawCart]);
+          if (keys.has(key)) return false;
+          keys.add(key);
+          return true;
+        }).slice(0, 15);
+      }
+      function refreshDrafts(saved = readDrafts()) {
+        state.orders = mergeDrafts(pendingDrafts, saved ?? state.orders);
+        state.lastOrder = state.orders[0]?.rawCart ?? cleanCart(readJSON(KEYS.last, null));
+        syncBagBadges();
+        if (ordersDialog.open) renderOrdersModal();
+      }
+      async function savePreparedBasket({ entries, total }, delivery) {
         if (!entries.length) return;
         const rawCart = cleanCart(Object.fromEntries(entries));
-        const key = JSON.stringify(rawCart);
-        const label = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        state.lastOrder = rawCart;
-        writeJSON(KEYS.last, rawCart);
-        state.orders = [{ date: label, rawCart, total, delivery }, ...state.orders.filter(draft =>
-          draft.delivery !== delivery || JSON.stringify(draft.rawCart) !== key)].slice(0, 15);
-        writeJSON(KEYS.orders, state.orders);
-        syncBagBadges();
+        const date = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const record = { date, rawCart, total, delivery };
+        const save = () => {
+          const saved = readDrafts();
+          pendingDrafts = mergeDrafts([record], pendingDrafts);
+          refreshDrafts(saved);
+          if (saved === null) return; // No reliable snapshot: leave this copy in memory.
+          try { localStorage.setItem(KEYS.orders, JSON.stringify(state.orders)); }
+          catch { return; }
+          pendingDrafts = [];
+          writeJSON(KEYS.last, rawCart);
+        };
+        // Where supported, two simultaneous copies share one read/merge/write lock.
+        if (navigator.locks?.request) {
+          try { await navigator.locks.request(KEYS.orders, save); }
+          catch { pendingDrafts = mergeDrafts([record], pendingDrafts); refreshDrafts(); }
+        } else save();
       }
 
       function renderOrdersModal() {
@@ -4659,6 +4687,7 @@
       function bindEvents() {
         window.addEventListener('storage', event => {
           if (event.key === KEYS.cart || event.key === null) refreshCartRevision();
+          if (event.key === KEYS.orders || event.key === null) refreshDrafts();
           if ((event.key === KEYS.favs || event.key === null) && syncFavourites()) paintFavourites();
         });
         document.addEventListener('click', e => {
@@ -5005,6 +5034,7 @@
         });
 
         const openOrders = () => {
+          refreshDrafts();
           renderOrdersModal();
           if (!ordersDialog.open) ordersDialog.showModal();
         };
