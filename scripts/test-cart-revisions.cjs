@@ -111,6 +111,55 @@ async function localContext(browser) {
       assert.equal(await buyer.locator('.toast-undo').count(), 0, 'a rejected removal does not offer undo');
     } catch (error) { failures.push(error.message); }
     await undoContext.close();
+
+    // A basket import is confirmation of the displayed replacement, not
+    // permission to erase a different revision saved in another tab.
+    for (const delayed of [false, true]) {
+      const previewContext = await localContext(browser);
+      const viewer = await previewContext.newPage(), peer = await previewContext.newPage();
+      if (delayed) await viewer.addInitScript(() =>
+        window.addEventListener('storage', e => e.stopImmediatePropagation(), true));
+      await peer.goto(base, { waitUntil: 'domcontentloaded' });
+      await viewer.goto(base + '#cart=apple:1', { waitUntil: 'domcontentloaded' });
+      const dialog = viewer.locator('#basketPreviewDialog');
+      const apply = viewer.locator('#applyBasketPreviewBtn');
+      const cancel = viewer.locator('#cancelBasketPreviewBtn');
+      await dialog.waitFor({ state: 'visible' });
+      const write = cart => peer.evaluate(([k,v]) => localStorage.setItem(k,JSON.stringify(v)), [storageKey, cart]);
+      await write({ pear: 2, banana: 1 });
+      if (!delayed) await viewer.waitForFunction(() => document.getElementById('hdrBagCount').textContent === '2');
+      await apply.click();
+      assert.deepEqual(await read(peer), { pear: 2, banana: 1 }, 'first click must not erase newly saved items');
+      assert.ok(await dialog.isVisible(), 'new revision needs a separate confirmation');
+      assert.match(await viewer.locator('#basketPreviewNote').textContent(), /изменилась/);
+      assert.match(await apply.textContent(), /Заменить/);
+      // Changing the basket again invalidates even the previous reconfirmation.
+      await write({ banana: 3 });
+      if (!delayed) await viewer.waitForFunction(() => document.getElementById('hdrBagCount').textContent === '1');
+      await apply.click();
+      assert.deepEqual(await read(peer), { banana: 3 });
+      assert.ok(await dialog.isVisible());
+      if (!delayed) {
+        await apply.click();
+        assert.deepEqual(await read(peer), { apple: 1 }, 'a separate confirmation of the unchanged revision imports the proposal');
+        assert.ok(!(await dialog.isVisible()));
+        await viewer.locator('#closeCartBtn').click();
+        await write({ banana: 3 });
+        await viewer.waitForFunction(() => !!document.querySelector('#catalogMount [data-inc="banana"]'));
+      } else {
+        await cancel.click();
+        assert.deepEqual(await read(peer), { banana: 3 }, 'cancel keeps the latest cart unchanged');
+      }
+
+      // Deliberately reopen the link, review the current warning and accept
+      // the unchanged revision. This still imports exactly the proposed items.
+      await viewer.goto(base + '#cart=apple:1', { waitUntil: 'domcontentloaded' });
+      await dialog.waitFor({ state: 'visible' });
+      await apply.click();
+      assert.deepEqual(await read(peer), { apple: 1 });
+      assert.ok(!(await dialog.isVisible()));
+      await previewContext.close();
+    }
   } finally { await browser.close(); }
   assert.deepEqual(failures, []);
   console.log('Cart revision and stale undo regression passed');

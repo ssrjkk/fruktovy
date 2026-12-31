@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-LF7WmZGAQIvalMGAafnJZ5fGZuBDv+o8fsY/x29iOUg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-y6CqJzLRqNdLS6nVXsaFy5Qv6rtLfTlxZuGkISLkJjk='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -2933,7 +2933,7 @@
   <dialog id="basketPreviewDialog" aria-labelledby="basketPreviewTitle" aria-describedby="basketPreviewNote">
     <div class="basket-preview">
       <h2 id="basketPreviewTitle" class="ui-heading">Корзина по ссылке</h2>
-      <p id="basketPreviewNote">Проверьте состав. Ничего не отправится автоматически.</p>
+      <p id="basketPreviewNote" aria-live="polite">Проверьте состав. Ничего не отправится автоматически.</p>
       <ul id="basketPreviewItems" aria-label="Товары в предложенной корзине"></ul>
       <p id="basketPreviewTotal" class="tnum"></p>
       <div class="basket-preview-actions">
@@ -3564,6 +3564,17 @@
       const basketPreviewDialog = document.getElementById('basketPreviewDialog');
       let pendingBasket = null;
 
+      function updateBasketPreviewNotice(changed = false) {
+        const hasBasket = cartStats().count > 0;
+        const note = hasBasket
+          ? 'Если продолжить, показанные товары заменят вашу текущую корзину. Заявка не отправится.'
+          : 'Можно загрузить эти товары в корзину. Заявка не отправится.';
+        document.getElementById('basketPreviewNote').textContent = changed
+          ? 'Корзина изменилась. Проверьте предупреждение и подтвердите действие заново. ' + note
+          : note;
+        document.getElementById('applyBasketPreviewBtn').textContent = hasBasket ? 'Заменить корзину' : 'Загрузить корзину';
+      }
+
       function previewBasket(cart, source, delivery = 'pickup') {
         const entries = Object.entries(cleanCart(cart));
         if (!entries.length) return;
@@ -3582,15 +3593,11 @@
           line.append(name, amount);
           lines.append(line);
         }
-        const hasBasket = cartStats().count > 0;
         document.getElementById('basketPreviewTitle').textContent = source === 'link' ? 'Корзина по ссылке' : 'Сохранённая корзина';
-        document.getElementById('basketPreviewNote').textContent = hasBasket
-          ? 'Если продолжить, показанные товары заменят вашу текущую корзину. Заявка не отправится.'
-          : 'Можно загрузить эти товары в корзину. Заявка не отправится.';
+        updateBasketPreviewNotice();
         document.getElementById('basketPreviewTotal').textContent = `Товары по текущим ценам: ${formatRub(subtotal)}. Без доставки.`;
-        document.getElementById('applyBasketPreviewBtn').textContent = hasBasket ? 'Заменить корзину' : 'Загрузить корзину';
         pendingBasket = {
-          cart: Object.fromEntries(entries), delivery,
+          cart: Object.fromEntries(entries), delivery, cartEpoch,
           hash: source === 'link' ? location.hash : null,
           originDialog: cartDialog.open ? cartDialog : ordersDialog.open ? ordersDialog : null
         };
@@ -3606,10 +3613,16 @@
       }
 
       function closeBasketPreview(apply) {
-        if (apply && !ensureCartRevision()) return;
         const next = pendingBasket;
         if (!next) {
           basketPreviewDialog.close();
+          return;
+        }
+        if (apply && (!ensureCartRevision() || next.cartEpoch !== cartEpoch)) {
+          // The warning was reviewed for an earlier cart. Keep both the
+          // proposal and the new cart until the user confirms the new warning.
+          next.cartEpoch = cartEpoch;
+          updateBasketPreviewNotice(true);
           return;
         }
         pendingBasket = null;
