@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-m8WJE5fGQ0xJ8OpVtmB7HzyHZEVRsuOjUySExEMa8Lw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-CJBMdZWOnYyTPb9xjTM86ezkaeWzI7flUeeIbOYRtBk='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -3472,7 +3472,22 @@
         cartEpoch++;
         document.querySelectorAll('#toastHost .toast-undo').forEach(button => button.closest('.toast')?.remove());
         syncBagBadges();
-        renderCatalog();
+        // Cart changes only affect the quantity slots, not the catalogue
+        // filters or product cards. Do not remove an unrelated live editor.
+        for (const slot of document.querySelectorAll('[data-action-slot]')) {
+          const id = slot.dataset.actionSlot;
+          // State may already contain an uncommitted local mutation if the
+          // revision changed between its first and second reads. Compare
+          // against what was actually painted, not that candidate state.
+          const previous = Number(slot.dataset.cartQty);
+          const next = state.cart[id] || 0;
+          if (previous === next) continue;
+          const focused = document.activeElement;
+          const discardDraft = focused instanceof HTMLInputElement
+            && focused.dataset.qtyInput === id && focused.valueAsNumber !== previous;
+          paintCartQuantity(id, next, discardDraft);
+          if (discardDraft) showToast('Количество товара изменилось в другой вкладке. Проверьте новое значение.');
+        }
         if (cartDialog.open) renderCartDrawer();
         return false;
       }
@@ -3495,6 +3510,34 @@
         return true;
       }
 
+      function paintCartQuantity(id, clamped, replaceInput = false) {
+        document.querySelectorAll(`[data-action-slot="${id}"]`).forEach(slot => {
+          // Preserve the live stepper while its shape is unchanged. Replacing
+          // its controls during input blur loses the pointer click or Tab focus
+          // that is already moving to the next control.
+          const input = slot.querySelector('[data-qty-input]');
+          slot.dataset.cartQty = String(clamped);
+          if (clamped > 0 && input && !replaceInput) {
+            if (input.valueAsNumber !== clamped) input.value = String(clamped);
+            return;
+          }
+          const focused = document.activeElement;
+          const active = slot.contains(focused)
+            ? ['data-inc', 'data-dec', 'data-qty-input'].find(key => focused.hasAttribute(key))
+              || (focused.hasAttribute('data-add') ? 'data-inc' : null)
+            : null;
+          if (replaceInput && input) {
+            input.dataset.cartDraftDiscarded = 'true';
+            input.value = String(clamped);
+          }
+          slot.innerHTML = renderCardActionHTML(id);
+          if (active) {
+            const replacement = slot.querySelector(clamped ? `[${active}]` : '[data-add]');
+            replacement?.focus({ preventScroll: true });
+          }
+        });
+      }
+
       function setCartQty(id, nextQty, sourceEl) {
         if (!byId(id) || !ensureCartRevision()) return false;
         const prev = state.cart[id] || 0;
@@ -3505,26 +3548,7 @@
         if (!persistCart()) return false;
         syncBagBadges();
 
-        document.querySelectorAll(`[data-action-slot="${id}"]`).forEach(slot => {
-          // Preserve the live stepper while its shape is unchanged. Replacing
-          // its controls during input blur loses the pointer click or Tab focus
-          // that is already moving to the next control.
-          const input = slot.querySelector('[data-qty-input]');
-          if (clamped > 0 && input) {
-            if (input.valueAsNumber !== clamped) input.value = String(clamped);
-            return;
-          }
-          const focused = document.activeElement;
-          const active = slot.contains(focused)
-            ? ['data-inc', 'data-dec', 'data-qty-input'].find(key => focused.hasAttribute(key))
-              || (focused.hasAttribute('data-add') ? 'data-inc' : null)
-            : null;
-          slot.innerHTML = renderCardActionHTML(id);
-          if (active) {
-            const replacement = slot.querySelector(clamped ? `[${active}]` : '[data-add]');
-            replacement?.focus({ preventScroll: true });
-          }
-        });
+        paintCartQuantity(id, clamped);
 
         if (clamped > prev && sourceEl) flyToBag(sourceEl);
         if (document.getElementById('cartDialog').open) renderCartDrawer();
@@ -3802,7 +3826,7 @@
                   </span>
                 </div>
               </div>
-              <div class="card-action-slot" data-action-slot="${p.id}">
+              <div class="card-action-slot" data-action-slot="${p.id}" data-cart-qty="${state.cart[p.id] || 0}">
                 ${renderCardActionHTML(p.id)}
               </div>
             </div>
@@ -4890,10 +4914,19 @@
         // Direct numeric input inside Baymard inline card stepper
         document.addEventListener('change', e => {
           const inp = e.target.closest('[data-qty-input]');
-          if (!inp) return;
+          if (!inp || inp.dataset.cartDraftDiscarded === 'true') return;
           const id = inp.dataset.qtyInput;
-          const current = state.cart[id] || 1;
-          const val = quantityFromInput(inp.valueAsNumber, current);
+          const previous = state.cart[id] || 0;
+          const proposed = inp.valueAsNumber;
+          // A delayed storage event is not permission to overwrite a changed
+          // quantity. An unrelated cart revision can be safely incorporated.
+          refreshCartRevision();
+          if ((state.cart[id] || 0) !== previous) {
+            if (inp.dataset.cartDraftDiscarded !== 'true') showToast('Количество товара изменилось в другой вкладке. Проверьте новое значение.');
+            return;
+          }
+          const current = previous || 1;
+          const val = quantityFromInput(proposed, current);
           if (val !== inp.valueAsNumber) {
             inp.value = String(val);
             showToast('Введите целое количество от 1 до 30');
