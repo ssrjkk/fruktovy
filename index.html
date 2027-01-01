@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-CJBMdZWOnYyTPb9xjTM86ezkaeWzI7flUeeIbOYRtBk='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-f67qL2ZShTufyfpfOyg3YR46QCxiWk/pSV5U3M0RQ4E='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -377,6 +377,7 @@
       scrollbar-gutter: stable;
       overflow-x: hidden;
       scroll-behavior: smooth;
+      scroll-padding-top: 78px;
       font-size: 16px;
     }
 
@@ -388,6 +389,9 @@
       font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       line-height: 1.55;
       overflow-x: hidden;
+      /* Clip horizontal artwork without creating a non-scrolling ancestor
+         that prevents the intended sticky header from sticking. */
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
       transition: background-color 0.25s ease, color 0.25s ease;
     }
@@ -536,7 +540,11 @@
     }
     .main-nav a { color: var(--header-muted); transition: color 0.16s ease; }
     .main-nav a:hover { color: var(--header-ink); }
-    @media (min-width: 1024px) { .main-nav { display: flex; } }
+    @media (min-width: 1024px) {
+      .main-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; min-width: 0; }
+      .main-nav a { white-space: nowrap; }
+      .brand-link, .header-actions { flex-shrink: 0; }
+    }
 
     .header-actions {
       display: flex;
@@ -553,7 +561,7 @@
       background: var(--bg-alt);
       border: 1px solid var(--border);
     }
-    @media (min-width: 768px) { .theme-swatches { display: flex; } }
+    @media (min-width: 1024px) { .theme-swatches { display: flex; } }
 
     .swatch-btn {
       width: 22px;
@@ -628,6 +636,7 @@
     .burger-btn {
       width: 44px;
       height: 44px;
+      flex: 0 0 44px;
       border-radius: 12px;
       border: 1px solid var(--header-border);
       display: grid;
@@ -635,17 +644,51 @@
       color: var(--header-ink);
     }
     @media (min-width: 1024px) { .burger-btn { display: none; } }
+    .header-chat-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      min-width: 44px;
+      height: 44px;
+      padding: 0 6px;
+      border-radius: 12px;
+      border: 1px solid var(--header-border);
+      color: var(--header-ink);
+      font-size: 11px;
+      font-weight: 800;
+    }
     @media (max-width: 560px) {
+      html { scroll-padding-top: 70px; }
       .header-inner { height: 62px; gap: 8px; }
       .brand-link { flex: 1; gap: 8px; }
       .brand-name { display: block; font-size: 20px; white-space: normal; }
       .brand-crest { width: 36px; height: 36px; }
-      .header-actions { gap: 8px; flex: none; }
-      .bag-trigger { gap: 6px; padding: 0 10px; }
+      .header-actions { gap: 6px; flex: none; }
+      .bag-trigger { gap: 6px; padding: 0 8px; }
       .bag-label { display: none; }
+    }
+    @media (max-width: 380px) {
+      .header-inner { padding-inline: 8px; gap: 4px; }
+      .header-actions { gap: 4px; }
+      .brand-crest { display: none; }
+      .brand-name { font-size: 18px; }
+      .brand-sub { font-size: 10px; }
     }
 
 
+    @media (min-width: 561px) and (max-width: 1023px) {
+      .header-actions { flex-shrink: 0; }
+    }
+    @media (min-width: 1024px) and (max-width: 1140px),
+           (min-width: 1024px) and (max-width: 1260px) and (pointer: coarse) {
+      /* A full basket and desktop controls leave less room for navigation.
+         Keep every link visible in a second compact row rather than clipping
+         links above/below the sticky header. */
+      .header-inner { height: auto; min-height: 70px; flex-wrap: wrap; padding-block: 8px; gap: 4px 14px; }
+      .main-nav { order: 1; flex: 0 0 100%; gap: 6px 18px; }
+      html { scroll-padding-top: 100px; }
+    }
     .mobile-menu {
       display: none;
       padding: 16px 18px 22px;
@@ -2140,57 +2183,6 @@
     .msg-pill:hover { transform: translateY(-1px); filter: brightness(1.05); }
     .msg-tg { background: #2AABEE; color: #141A21; }
 
-    .floating-hub {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 95;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 10px;
-    }
-    .hub-messengers {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1.5px solid var(--border-strong);
-      box-shadow: var(--shadow-md);
-    }
-    .hub-m-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      transition: transform 0.15s ease;
-    }
-    .hub-m-btn:hover { transform: scale(1.1); }
-    @media (max-width: 560px) { .hub-messengers { display: none; } }
-    @media (pointer: coarse) { .hub-m-btn { width: 44px; height: 44px; } }
-
-    .chat-fab {
-      height: 50px;
-      padding: 0 18px;
-      border-radius: 999px;
-      background: var(--brand);
-      color: var(--brand-ink);
-      font-size: 13.5px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      box-shadow: var(--shadow-lg);
-      border: 2px solid var(--gold);
-      transition: transform 0.16s ease;
-    }
-    .chat-fab:hover { transform: translateY(-2px); }
     .chat-widget {
       position: fixed;
       right: 18px;
@@ -2208,6 +2200,9 @@
       overflow: hidden;
     }
     .chat-widget.is-open { display: flex; }
+    @media (max-width: 1023px) {
+      .chat-widget { right: 16px; bottom: 18px; }
+    }
     .chat-head {
       padding: 13px 16px;
       background: var(--chalk-bg);
@@ -2430,7 +2425,7 @@
     .unit-pill, html[data-theme="market"] .unit-pill { color: var(--ink-muted); background: transparent; padding: 0; font-weight: 500; }
 
     @media print {
-      .site-header, .market-awning, .hero-arches, .ticker, #builder, .chat-widget, .chat-fab,
+      .site-header, .market-awning, .hero-arches, .ticker, #builder, .chat-widget,
       .floating-hub, .hub-messengers, .card-media, .card-action-slot, .cart-foot, .modal-close,
       .cat-tab, .size-pill, .month-btn, .season-chip, .view-btn, .preset-btn, .swatch-btn,
       .theme-pill, .wish-chip, .select-ctrl, .peek-trigger, .card-add-btn, .fav-btn, .search-box,
@@ -2471,7 +2466,7 @@
     #demoShopDialog [aria-pressed="true"] { background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
   </style>
   <noscript><style>
-    .header-actions,.mobile-themes,#mobileOrdersBtn{display:none}
+    .header-actions,.mobile-themes,#mobileOrdersBtn,#toggleChatBtn,#openChatFromVisit{display:none}
     @media(max-width:1023px){.site-header{position:static}.mobile-menu{display:block}}
   </style></noscript>
 </head>
@@ -2532,6 +2527,7 @@
           <span id="hdrBagCount" class="bag-count tnum">0</span>
         </button>
 
+        <button type="button" id="toggleChatBtn" class="header-chat-btn" aria-expanded="false" aria-controls="storeChatWidget">Помощь</button>
         <button type="button" id="burgerBtn" class="burger-btn" aria-expanded="false" aria-controls="mobileMenu" aria-label="Меню">
           <svg class="icon"><use href="#ic-menu"/></svg>
         </button>
@@ -2829,7 +2825,7 @@
               </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;">
-              <button type="button" id="openChatFromVisit" class="btn btn-outline">Помощь с выбором</button>
+              <button type="button" id="openChatFromVisit" class="btn btn-outline" aria-expanded="false" aria-controls="storeChatWidget">Помощь с выбором</button>
             </div>
 
             <div style="padding-top:14px;border-top:1px dashed var(--border-strong);">
@@ -3055,17 +3051,7 @@
     </div>
   </dialog>
 
-  <!-- Floating Messenger Dock (WCAG AA) & In-Store Live Chat -->
-  <aside class="floating-hub" aria-label="Быстрая связь и чат">
-    <div class="hub-messengers" title="Telegram @ssrjkk">
-      <a href="https://t.me/ssrjkk" target="_blank" rel="noopener noreferrer" class="hub-m-btn msg-tg" title="Telegram @ssrjkk" aria-label="Написать в Telegram @ssrjkk">TG</a>
-    </div>
-    <button type="button" id="toggleChatBtn" class="chat-fab" aria-expanded="false" aria-controls="storeChatWidget">
-
-      <span>Помощь</span>
-    </button>
-  </aside>
-
+  <!-- In-Store Live Chat -->
   <aside id="storeChatWidget" class="chat-widget" aria-label="Помощник витрины">
     <div class="chat-head">
       <div style="display:flex;align-items:center;gap:10px;">
@@ -5114,13 +5100,37 @@
 
         const chatWidget = document.getElementById('storeChatWidget');
         const toggleChatBtn = document.getElementById('toggleChatBtn');
-        const setChatOpen = open => {
+        const visitChatBtn = document.getElementById('openChatFromVisit');
+        const closeChatBtn = document.getElementById('closeChatBtn');
+        const chatLaunchers = [toggleChatBtn, visitChatBtn];
+        let chatOpener = null;
+        const setChatOpen = (open, trigger = null) => {
+          const wasOpen = chatWidget.classList.contains('is-open');
+          if (open && trigger) chatOpener = trigger;
           chatWidget.classList.toggle('is-open', open);
-          toggleChatBtn.setAttribute('aria-expanded', String(open));
+          chatLaunchers.forEach(button => button.setAttribute('aria-expanded', String(open)));
+          if (open) {
+            document.getElementById('mobileMenu').classList.remove('is-open');
+            document.getElementById('burgerBtn').setAttribute('aria-expanded', 'false');
+            // Focus a visible control without automatically summoning the
+            // mobile keyboard for visitors who only want to read answers.
+            closeChatBtn.focus({ preventScroll: true });
+          } else if (wasOpen) {
+            const restore = [trigger, chatOpener, toggleChatBtn]
+              .find(button => button && button.getClientRects().length);
+            restore?.focus();
+            chatOpener = null;
+          }
         };
-        toggleChatBtn.addEventListener('click', () => setChatOpen(!chatWidget.classList.contains('is-open')));
-        document.getElementById('closeChatBtn').addEventListener('click', () => setChatOpen(false));
-        document.getElementById('openChatFromVisit').addEventListener('click', () => setChatOpen(true));
+        toggleChatBtn.addEventListener('click', () => setChatOpen(!chatWidget.classList.contains('is-open'), toggleChatBtn));
+        closeChatBtn.addEventListener('click', () => setChatOpen(false));
+        visitChatBtn.addEventListener('click', () => setChatOpen(true, visitChatBtn));
+        chatWidget.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && !event.isComposing) {
+            event.preventDefault();
+            setChatOpen(false);
+          }
+        });
         document.getElementById('chatForm').addEventListener('submit', e => {
           e.preventDefault();
           const input = document.getElementById('chatInput');
