@@ -7,7 +7,7 @@
   <meta name="description" content="Цифровой прилавок «Фруктовой лавки» в Санкт-Петербурге. Отборные сезонные фрукты, бакинские томаты, орехи, сухофрукты, чурчхела и специи на развес. Сборка пакета и заказ в Telegram.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#1B4D3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-wRPamcJjeFNVROklo9YRV08NkkDw3ZKL/8M+Vdrf7qI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TbvPAe063Gdn/r/c1ObC5Be4RxiHV2P81adbsXKPIXc=' 'sha256-QuwcpndgHFwntzcDGBndL7LDLmD6bayw/1nJEUYNol4=' 'sha256-m8WJE5fGQ0xJ8OpVtmB7HzyHZEVRsuOjUySExEMa8Lw='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
   <link rel="canonical" href="https://ssrjkk.github.io/fruktovy/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -2917,6 +2917,7 @@
           <div id="peekTogether" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
         </div>
 
+        <p id="peekCartNotice" role="status" hidden></p>
         <div style="display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:8px;">
           <div class="qty-stepper" style="width:136px;flex-shrink:0;">
             <button type="button" id="peekDecBtn" aria-label="Уменьшить">−</button>
@@ -3308,6 +3309,7 @@
         crateItems: [],
         peekId: null,
         peekQty: 1,
+        peekBaseQty: 0,
         peekPhotoIdx: 0,
         lbIndex: 0
       };
@@ -3895,12 +3897,20 @@
       }
       window.switchProductGalleryPhoto = switchProductGalleryPhoto;
 
+      function resetPeekQuantity() {
+        state.peekBaseQty = state.cart[state.peekId] || 0;
+        state.peekQty = Math.max(1, state.peekBaseQty);
+        document.getElementById('peekQty').textContent = String(state.peekQty);
+        document.getElementById('peekAddBtn').textContent = state.peekBaseQty ? 'Обновить количество' : 'Добавить в корзину';
+      }
+
       function openPeek(id) {
         const p = byId(id);
         if (!p) return;
+        refreshCartRevision();
         state.peekId = id;
-        state.peekQty = Math.max(1, state.cart[id] || 1);
-        document.getElementById('peekAddBtn').textContent = state.cart[id] ? 'Обновить количество' : 'Добавить в корзину';
+        resetPeekQuantity();
+        document.getElementById('peekCartNotice').hidden = true;
 
         state.recent = [id, ...state.recent.filter(x => x !== id)].slice(0, 6);
         writeJSON(KEYS.recent, state.recent);
@@ -3930,7 +3940,6 @@
         document.getElementById('peekUnit').textContent = `${formatRub(p.price)} за ${p.unit}`;
         document.getElementById('peekNote').textContent = p.note;
         document.getElementById('peekPhotoCredit').hidden = p.id !== 'prune';
-        document.getElementById('peekQty').textContent = String(state.peekQty);
 
         document.getElementById('peekSeasonBar').innerHTML = MONTHS.map(m => {
           const peak = p.season.includes(m.num);
@@ -4957,7 +4966,18 @@
         });
         document.getElementById('peekAddBtn').addEventListener('click', () => {
           if (!state.peekId) return;
-          setCartQty(state.peekId, state.peekQty);
+          // A storage event can refresh the cart while the modal still shows an old quantity.
+          refreshCartRevision();
+          if ((state.cart[state.peekId] || 0) !== state.peekBaseQty) {
+            resetPeekQuantity();
+            const notice = document.getElementById('peekCartNotice');
+            notice.hidden = false;
+            notice.textContent = state.peekBaseQty
+              ? `Количество изменилось в другой вкладке. Сейчас в корзине: ${state.peekBaseQty}. Проверьте количество ещё раз.`
+              : 'Товар убрали в другой вкладке. Добавьте его ещё раз, только если он нужен.';
+            return;
+          }
+          if (!setCartQty(state.peekId, state.peekQty)) return;
           const p = byId(state.peekId);
           peekDialog.close();
           showToast(`В пакете: ${p ? p.name : ''} × ${state.peekQty}`);
